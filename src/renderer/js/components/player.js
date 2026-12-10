@@ -64,6 +64,27 @@ export function PlayerBar() {
   const hidden = useStore((s) => s.settings.hiddenPlayerBarControls || []);
   const [compact, setCompact] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
+  const volTimer = useRef(null);
+  const lastVolume = useRef(0.7);
+  // The volume slider opens on hover and closes shortly after the pointer leaves,
+  // so there's time to travel from the button up to the slider.
+  const showVolume = () => {
+    clearTimeout(volTimer.current);
+    setVolumeOpen(true);
+  };
+  const hideVolume = () => {
+    clearTimeout(volTimer.current);
+    volTimer.current = setTimeout(() => setVolumeOpen(false), 280);
+  };
+  useEffect(() => () => clearTimeout(volTimer.current), []);
+  const toggleMute = () => {
+    if (p.volume > 0) {
+      lastVolume.current = p.volume;
+      player.setVolume(0);
+    } else {
+      player.setVolume(lastVolume.current || 0.7);
+    }
+  };
   const barRef = useRef(null);
   const track = p.currentTrack;
   const disabled = !track;
@@ -107,7 +128,7 @@ export function PlayerBar() {
   const glowUrl = track?.thumbnail;
 
   return html`<div class="player-bar-wrap" ref=${barRef}>
-    ${volumeOpen && html`<${VolumeOverlay} volume=${p.volume} icon=${volIcon} onClose=${() => setVolumeOpen(false)} anchor=${barRef} />`}
+    ${volumeOpen && html`<${VolumeOverlay} volume=${p.volume} icon=${volIcon} onEnter=${showVolume} onLeave=${hideVolume} anchor=${barRef} />`}
     <${Glass} class="player-bar" radius="capsule" bezel=${18} scale=${44} blur=${7} interactive onContextMenu=${customize}>
       <div class=${`pb-song ${compact ? 'compact' : ''}`} onContextMenu=${(e) => track && (e.stopPropagation(), openMenu(e, songMenuItems(track)))}>
         <div class="pb-art" onClick=${() => track && (canAlbum ? goToAlbum(track) : setState({ ui: { showFullScreen: true } }))} title=${canAlbum ? 'Go to Album' : ''}>
@@ -155,7 +176,7 @@ export function PlayerBar() {
             disabled=${disabled}
             onClick=${() => player.cycleRepeat()}
           />`}
-          ${visible('volume') && html`<${PBButton} icon=${volIcon} size=${15} label=${`Volume ${Math.round(p.volume * 100)}%`} selected=${volumeOpen} onClick=${() => setVolumeOpen(!volumeOpen)} />`}
+          ${visible('volume') && html`<span class="volume-hover" onMouseEnter=${showVolume} onMouseLeave=${hideVolume}><${PBButton} icon=${volIcon} size=${15} label=${`Volume ${Math.round(p.volume * 100)}%`} selected=${volumeOpen} onClick=${toggleMute} /></span>`}
         </div>
       </div>
 
@@ -201,9 +222,14 @@ function Timeline() {
   </div>`;
 }
 
-function VolumeOverlay({ volume, icon, onClose, anchor }) {
-  const ref = useRef(null);
+function VolumeOverlay({ volume, icon, onEnter, onLeave, anchor }) {
   const [left, setLeft] = useState(0);
+  // While dragging, the slider follows the pointer directly; the player's own value
+  // (which arrives a moment later) would make it stutter.
+  const [drag, setDrag] = useState(null);
+  const track = useRef(null);
+  const pending = useRef(null);
+  const frame = useRef(0);
   useEffect(() => {
     const btn = anchor.current?.querySelector('[aria-label^="Volume"]');
     const host = anchor.current?.getBoundingClientRect();
@@ -211,33 +237,46 @@ function VolumeOverlay({ volume, icon, onClose, anchor }) {
       const r = btn.getBoundingClientRect();
       setLeft(r.left - host.left + r.width / 2 - 23);
     }
-    const close = (e) => {
-      if (!ref.current?.contains(e.target) && !e.target.closest('[aria-label^="Volume"]')) onClose();
-    };
-    window.addEventListener('mousedown', close);
-    return () => window.removeEventListener('mousedown', close);
+    return () => cancelAnimationFrame(frame.current);
   }, []);
-  const track = useRef(null);
-  const set = (clientY) => {
+  // At most one update to the player per frame, however fast the pointer moves.
+  const send = (v) => {
+    pending.current = v;
+    if (!frame.current) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        player.setVolume(pending.current);
+      });
+    }
+  };
+  const valueAt = (clientY) => {
     const r = track.current.getBoundingClientRect();
-    const v = Math.min(1, Math.max(0, 1 - (clientY - r.top) / r.height));
-    player.setVolume(Math.round(v * 100) / 100);
+    return Math.min(1, Math.max(0, 1 - (clientY - r.top) / r.height));
   };
   const down = (e) => {
-    set(e.clientY);
-    const mv = (ev) => set(ev.clientY);
+    e.preventDefault();
+    const apply = (y) => {
+      const v = valueAt(y);
+      setDrag(v);
+      send(v);
+    };
+    apply(e.clientY);
+    const mv = (ev) => apply(ev.clientY);
     const up = () => {
       window.removeEventListener('pointermove', mv);
       window.removeEventListener('pointerup', up);
+      setDrag(null);
     };
     window.addEventListener('pointermove', mv);
     window.addEventListener('pointerup', up);
   };
-  return html`<div ref=${ref} style=${{ position: 'absolute', left: left + 'px', bottom: 0 }}>
+  const shown = drag ?? volume;
+  return html`<div style=${{ position: 'absolute', left: left + 'px', bottom: 0 }} onMouseEnter=${onEnter} onMouseLeave=${onLeave}>
     <${Glass} class="volume-overlay strong" radius="capsule" bezel=${12} scale=${26}
-      onWheel=${(e) => player.setVolume(Math.min(1, Math.max(0, volume - Math.sign(e.deltaY) * 0.05)))}>
+      onWheel=${(e) => send(Math.min(1, Math.max(0, volume - Math.sign(e.deltaY) * 0.04)))}>
+      <div class="vol-readout">${Math.round(shown * 100)}</div>
+      <div class="vslider ${drag != null ? 'dragging' : ''}" ref=${track} onPointerDown=${down}><div class="fill" style=${{ height: shown * 100 + '%' }}></div></div>
       <${Icon} name=${icon} size=${15} />
-      <div class="vslider" ref=${track} onPointerDown=${down}><div class="fill" style=${{ height: volume * 100 + '%' }}></div></div>
     </${Glass}>
   </div>`;
 }

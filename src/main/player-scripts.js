@@ -119,10 +119,24 @@ const CONTROL = {
   seek: (t) => `(() => { const v = document.querySelector('video'); if (v) { v.currentTime = ${Number(t) || 0}; } return true; })()`,
   volume: (vol) => `(() => {
     const value = ${Math.max(0, Math.min(1, Number(vol)))};
-    const v = document.querySelector('video'); if (v) { v.volume = value; v.muted = value === 0; }
-    const p = document.querySelector('ytmusic-player');
-    try { p && p.playerApi && p.playerApi.setVolume(Math.round(value * 100)); } catch (e) {}
-    try { const mp = document.getElementById('movie_player'); mp && mp.setVolume && mp.setVolume(Math.round(value * 100)); } catch (e) {}
+    const apply = (x) => {
+      const v = document.querySelector('video'); if (v) { v.volume = x; v.muted = x === 0; }
+      try { const mp = document.getElementById('movie_player'); mp && mp.setVolume && mp.setVolume(Math.round(x * 100)); } catch (e) {}
+      try { const p = document.querySelector('ytmusic-player'); p && p.playerApi && p.playerApi.setVolume(Math.round(x * 100)); } catch (e) {}
+    };
+    // Glide to the new level instead of stepping, so dragging and the wheel sound smooth.
+    const w = window;
+    const from = typeof w.__kasetVol === 'number' ? w.__kasetVol : value;
+    w.__kasetVol = value;
+    cancelAnimationFrame(w.__kasetVolRaf);
+    const start = performance.now();
+    const dur = Math.abs(value - from) < 0.005 ? 0 : 90;
+    const step = (now) => {
+      const t = dur ? Math.min(1, (now - start) / dur) : 1;
+      apply(from + (value - from) * t);
+      if (t < 1) w.__kasetVolRaf = requestAnimationFrame(step);
+    };
+    step(start);
     return true; })()`,
 };
 

@@ -1755,9 +1755,9 @@ img.avatar {
   position: absolute;
   bottom: 58px;
   width: 46px;
-  height: 168px;
+  height: 176px;
   border-radius: 23px;
-  padding: 16px 6px;
+  padding: 12px 6px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1780,6 +1780,25 @@ img.avatar {
   bottom: 0;
   background: var(--accent);
   border-radius: 4px;
+  /* Eases between values (wheel, mute); while dragging it follows the pointer exactly. */
+  transition: height 0.12s ease-out;
+}
+.vslider.dragging .fill {
+  transition: none;
+}
+.vslider {
+  cursor: pointer;
+  touch-action: none;
+}
+.vol-readout {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-2);
+  line-height: 1;
+}
+.volume-hover {
+  display: inline-flex;
 }
 
 /* ═════════════════════════ Side panels (Lyrics / Queue) ═════════════════════════ */
