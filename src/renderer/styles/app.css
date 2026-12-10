@@ -1292,6 +1292,13 @@ img {
   border-radius: 20px;
   padding: 0 14px;
 }
+/* No outline around the search field: drop the glass edge line and specular rim. */
+.search-field.glass {
+  box-shadow: var(--glass-shadow);
+}
+.search-field.glass::before {
+  display: none;
+}
 .search-field .icon {
   color: var(--label-2);
 }
