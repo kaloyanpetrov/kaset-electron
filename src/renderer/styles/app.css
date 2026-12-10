@@ -731,7 +731,9 @@ img.avatar {
 
 .section-title {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 20px;
+  /* Same height as the shelf arrows, so they sit on one line. */
+  line-height: 30px;
   font-weight: 700;
   margin: 0;
   color: var(--label);
@@ -765,6 +767,9 @@ img.avatar {
 .shelf-header {
   display: flex;
   align-items: flex-end;
+  /* Shelves use content-visibility (paint containment), so keep the arrows and
+     their glass shadow inside the shelf's box. */
+  padding-top: 4px;
   justify-content: space-between;
   padding: 0 var(--inset);
   margin-bottom: 12px;
@@ -806,9 +811,6 @@ img.avatar {
   gap: 8px;
   flex: none;
   margin-left: 12px;
-  /* Centre on the title line without making the header taller. */
-  margin-top: -6px;
-  margin-bottom: -2px;
 }
 .shelf-arrow {
   width: 30px;
