@@ -120,6 +120,7 @@ const CONTROL = {
   volume: (vol) => `(() => {
     const value = ${Math.max(0, Math.min(1, Number(vol)))};
     const apply = (x) => {
+      x = Math.max(0, Math.min(1, x));
       const v = document.querySelector('video'); if (v) { v.volume = x; v.muted = x === 0; }
       try { const mp = document.getElementById('movie_player'); mp && mp.setVolume && mp.setVolume(Math.round(x * 100)); } catch (e) {}
       try { const p = document.querySelector('ytmusic-player'); p && p.playerApi && p.playerApi.setVolume(Math.round(x * 100)); } catch (e) {}
@@ -132,7 +133,7 @@ const CONTROL = {
     const start = performance.now();
     const dur = Math.abs(value - from) < 0.005 ? 0 : 90;
     const step = (now) => {
-      const t = dur ? Math.min(1, (now - start) / dur) : 1;
+      const t = dur ? Math.max(0, Math.min(1, (now - start) / dur)) : 1;
       apply(from + (value - from) * t);
       if (t < 1) w.__kasetVolRaf = requestAnimationFrame(step);
     };

@@ -228,6 +228,8 @@ function VolumeOverlay({ volume, icon, onEnter, onLeave, anchor }) {
   // (which arrives a moment later) would make it stutter.
   const [drag, setDrag] = useState(null);
   const track = useRef(null);
+  const box = useRef(null);
+  const dragging = useRef(false);
   const pending = useRef(null);
   const frame = useRef(0);
   useEffect(() => {
@@ -255,23 +257,29 @@ function VolumeOverlay({ volume, icon, onEnter, onLeave, anchor }) {
   };
   const down = (e) => {
     e.preventDefault();
+    dragging.current = true;
     const apply = (y) => {
+      if (!track.current) return;
       const v = valueAt(y);
       setDrag(v);
       send(v);
     };
     apply(e.clientY);
     const mv = (ev) => apply(ev.clientY);
-    const up = () => {
+    const up = (ev) => {
       window.removeEventListener('pointermove', mv);
       window.removeEventListener('pointerup', up);
+      dragging.current = false;
       setDrag(null);
+      // If the pointer was released outside the slider, close it as if it had left.
+      const under = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (!box.current || !under || !box.current.contains(under)) onLeave();
     };
     window.addEventListener('pointermove', mv);
     window.addEventListener('pointerup', up);
   };
   const shown = drag ?? volume;
-  return html`<div style=${{ position: 'absolute', left: left + 'px', bottom: 0 }} onMouseEnter=${onEnter} onMouseLeave=${onLeave}>
+  return html`<div ref=${box} style=${{ position: 'absolute', left: left + 'px', bottom: 0 }} onMouseEnter=${onEnter} onMouseLeave=${() => !dragging.current && onLeave()}>
     <${Glass} class="volume-overlay strong" radius="capsule" bezel=${12} scale=${26}
       onWheel=${(e) => send(Math.min(1, Math.max(0, volume - Math.sign(e.deltaY) * 0.04)))}>
       <div class="vol-readout">${Math.round(shown * 100)}</div>
