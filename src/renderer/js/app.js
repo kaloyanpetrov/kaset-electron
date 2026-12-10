@@ -61,6 +61,8 @@ async function bootstrap() {
     setState({ settings: s });
   });
   window.kaset.window?.onState((w) => setState({ ui: { windowState: w } }));
+  call('update.state').then((u) => u && setState({ update: u })).catch(() => {});
+  window.kaset.onUpdate?.((u) => setState({ update: u }));
   window.kaset.onCommand?.((cmd) => runCommand(cmd));
 }
 

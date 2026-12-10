@@ -7,6 +7,7 @@ export const state = {
   auth: 'initializing',
   account: null,
   settings: {},
+  update: { status: 'idle' },
   player: {
     currentTrack: null,
     queue: [],

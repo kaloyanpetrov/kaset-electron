@@ -19,6 +19,7 @@ const DEFAULTS = {
   sidebarCollapsed: false,
   contentLanguage: 'en',
   lyricsShowRomanization: false,
+  autoCheckUpdates: true,
 };
 
 class Store {

@@ -55,6 +55,8 @@ Each glass surface (sidebar, player bar, panels, buttons, menus) gets its own SV
 2. Unzip it anywhere you can write to, such as Documents. Avoid `C:\Program Files`, because the app keeps its data next to the exe.
 3. Run `Kaset.exe`. No installer is needed.
 
+From then on the app updates itself: when a newer release is on GitHub, an **Update** button appears at the bottom of the sidebar. It downloads the new zip, checks it against GitHub's SHA-256 digest, installs it in the same folder (your `data` folder is kept) and restarts. You can turn off the automatic check in Settings.
+
 > Builds are not code-signed, so Windows SmartScreen will warn you the first time. Click **More info → Run anyway**.
 
 ## Build from source

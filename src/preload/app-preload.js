@@ -20,5 +20,6 @@ contextBridge.exposeInMainWorld('kaset', {
   onPlayerState: on('player:state'),
   onAuthState: on('auth:state'),
   onSettings: on('settings:changed'),
+  onUpdate: on('update:state'),
   onCommand: on('app:command'),
 });

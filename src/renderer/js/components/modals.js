@@ -19,6 +19,8 @@ export function Modals() {
       return html`<${AddToPlaylistSheet} onClose=${close} song=${modal.song} />`;
     case 'signIn':
       return html`<${SignInSheet} onClose=${close} />`;
+    case 'update':
+      return html`<${UpdateSheet} onClose=${close} />`;
     case 'cookieLogin':
       return html`<${CookieLoginSheet} onClose=${close} />`;
     default:
@@ -94,9 +96,59 @@ function SettingsSheet({ onClose }) {
         </select>
       </div>
     </div>
+    <${UpdateRow} />
     <p style="font-size:11px">Keyboard: Space play/pause · Ctrl+→/← next/previous · Ctrl+↑/↓ volume · Ctrl+S shuffle · Ctrl+R repeat · Ctrl+F search · Ctrl+1/2/3 Home/Explore/Library · Ctrl+Shift+M mini player · Esc closes Now Playing</p>
     <div class="row"><button class="button primary" onClick=${onClose}>Done</button></div>
   </${Modal}>`;
+}
+
+function UpdateSheet({ onClose }) {
+  const u = useStore((st) => st.update);
+  const busy = u.status === 'downloading' || u.status === 'installing';
+  return html`<${Modal} onClose=${busy ? null : onClose}>
+    <h2>Kaset ${u.latest} is available</h2>
+    <p>You have ${u.current}. ${u.canInstall ? 'Kaset will download the update, install it in this folder and restart. Your settings and sign-in are kept.' : 'Download it from GitHub.'}</p>
+    ${u.notes && html`<div class="update-notes">${u.notes}</div>`}
+    ${u.status === 'downloading' && html`<p>Downloading… ${u.progress || 0}%</p>`}
+    ${u.status === 'installing' && html`<p>Installing… Kaset will restart in a moment.</p>`}
+    ${u.status === 'error' && html`<p style="color:var(--destructive, #e5484d)">${u.error}</p>`}
+    <div class="row">
+      <button class="button" disabled=${busy} onClick=${() => call('update.openPage')}>View on GitHub</button>
+      <button class="button" disabled=${busy} onClick=${onClose}>Later</button>
+      <button class="button primary" disabled=${busy} onClick=${() => call('update.install')}>${u.canInstall ? 'Update and Restart' : 'Download'}</button>
+    </div>
+  </${Modal}>`;
+}
+
+function UpdateRow() {
+  const s = useStore((st) => st.settings);
+  const u = useStore((st) => st.update);
+  const status =
+    u.status === 'checking'
+      ? 'Checking…'
+      : u.status === 'upToDate'
+      ? 'Kaset is up to date.'
+      : u.status === 'available'
+      ? `Version ${u.latest} is available.`
+      : u.status === 'downloading'
+      ? `Downloading ${u.latest}… ${u.progress || 0}%`
+      : u.status === 'installing'
+      ? 'Installing…'
+      : u.status === 'error'
+      ? u.error
+      : 'Checks GitHub for new releases.';
+  return html`<div class="settings-group">
+    <div class="settings-row">
+      <div>Check for updates automatically<div class="desc">${status}</div></div>
+      <${Toggle} on=${s.autoCheckUpdates !== false} onChange=${(v) => setSetting('autoCheckUpdates', v)} />
+    </div>
+    <div class="settings-row">
+      <div>Updates</div>
+      ${u.status === 'available'
+        ? html`<button class="button primary" onClick=${() => setState({ ui: { modal: { type: 'update' } } })}>Update to ${u.latest}</button>`
+        : html`<button class="button" disabled=${u.status === 'checking' || u.status === 'downloading' || u.status === 'installing'} onClick=${() => call('update.check')}>Check Now</button>`}
+    </div>
+  </div>`;
 }
 
 function CreatePlaylistSheet({ onClose, song }) {

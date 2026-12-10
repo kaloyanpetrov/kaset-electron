@@ -554,6 +554,45 @@ img {
   flex-direction: column;
   gap: 10px;
 }
+/* "Update to x.y.z" pill above the profile */
+.update-button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.update-button:disabled {
+  cursor: default;
+}
+.update-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.update-notes {
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--label-2);
+  background: var(--fill);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  user-select: text;
+}
 .profile-button {
   display: flex;
   align-items: center;

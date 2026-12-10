@@ -140,6 +140,7 @@ function SidebarFooter() {
   const account = useStore((s) => s.account);
   const open = useStore((s) => s.ui.accountPopover);
   return html`<div class="sidebar-footer" style="position:relative">
+    <${UpdateButton} />
     ${open && html`<${AccountPopover} />`}
     ${auth === 'loggedIn'
       ? html`<button class="profile-button" onClick=${() => setState({ ui: { accountPopover: !open } })} aria-label="Account">
@@ -158,6 +159,28 @@ function SidebarFooter() {
           </div>
         </button>`}
   </div>`;
+}
+
+/** Shown above the profile when GitHub has a newer release. */
+function UpdateButton() {
+  const u = useStore((s) => s.update);
+  if (!u || !['available', 'downloading', 'installing'].includes(u.status)) return null;
+  const label =
+    u.status === 'downloading' ? `Downloading… ${u.progress || 0}%` : u.status === 'installing' ? 'Installing…' : `Update to ${u.latest}`;
+  return html`<${Glass}
+    as="button"
+    class="update-button"
+    radius="capsule"
+    bezel=${10}
+    scale=${20}
+    interactive
+    disabled=${u.status !== 'available'}
+    onClick=${() => setState({ ui: { modal: { type: 'update' } } })}
+  >
+    <${Icon} name="download" size=${15} weight=${2} />
+    <span>${label}</span>
+    ${u.status === 'downloading' && html`<i class="update-progress" style=${{ width: (u.progress || 0) + '%' }}></i>`}
+  </${Glass}>`;
 }
 
 function AccountPopover() {

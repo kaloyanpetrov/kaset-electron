@@ -9,6 +9,7 @@ const { AuthService } = require('./auth');
 const { YTMusicClient } = require('./ytmusic');
 const { PlayerService } = require('./player');
 const { getLyrics } = require('./lyrics');
+const { Updater } = require('./updater');
 
 const isDev = process.argv.includes('--dev');
 const ICON = path.join(__dirname, '../renderer/icon.png');
@@ -43,7 +44,7 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 
-let store, auth, api, player;
+let store, auth, api, player, updater;
 let mainWindow = null;
 let miniWindow = null;
 let tray = null;
@@ -286,9 +287,15 @@ const handlers = {
     store.set(key, value);
     if (key === 'appearance') applyTheme();
     if (key === 'contentLanguage') api.cache.invalidate();
+    if (key === 'autoCheckUpdates' && updater) value === false ? updater.stopAutoCheck() : updater.startAutoCheck(0);
     broadcast('settings:changed', store.all());
     return true;
   },
+  // updates
+  'update.state': () => updater.state,
+  'update.check': () => updater.check(),
+  'update.install': () => updater.install(),
+  'update.openPage': () => updater.openReleasePage(),
   // shell
   'shell.openExternal': (url) => (/^https?:\/\//.test(url) ? shell.openExternal(url) : null),
   'clipboard.write': (text) => clipboard.writeText(String(text)),
@@ -394,6 +401,10 @@ app.whenReady().then(async () => {
     player.reload();
     showMainWindow();
   });
+
+  updater = new Updater();
+  updater.on('state', (s) => broadcast('update:state', s));
+  if (store.get('autoCheckUpdates') !== false) updater.startAutoCheck();
 
   createMainWindow();
   // Preload the playback page so the router is warm before the first play (Kaset does the same),

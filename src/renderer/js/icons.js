@@ -75,6 +75,7 @@ const P = {
   minus: '<path d="M5 12h14"/>',
   dislikeSkip: '<path d="M17 14V2"/>',
   // Windows caption glyphs (Segoe Fluent style, 1px strokes)
+  download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
   winMin: '<path d="M7.5 12h9"/>',
   winMax: '<rect x="7.5" y="7.5" width="9" height="9" rx="2"/>',
   winRestore: '<rect x="7" y="9" width="8" height="8" rx="1.8"/><path d="M9.5 7h5.7A1.8 1.8 0 0 1 17 8.8v5.7"/>',
