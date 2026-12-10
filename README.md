@@ -52,7 +52,7 @@ Each glass surface (sidebar, player bar, panels, buttons, menus) gets its own SV
 ## Download
 
 1. Grab the latest `Kaset-<version>-win-x64.zip` from the [Releases](https://github.com/kaloyanpetrov/kaset-electron/releases) page, or build it yourself (below).
-2. Unzip it anywhere.
+2. Unzip it anywhere you can write to, such as Documents. Avoid `C:\Program Files`, because the app keeps its data next to the exe.
 3. Run `Kaset.exe`. No installer is needed.
 
 > Builds are not code-signed, so Windows SmartScreen will warn you the first time. Click **More info → Run anyway**.
@@ -81,7 +81,7 @@ You can browse, search and play without signing in.
 
 ### Your privacy
 
-- Your Google session lives only in the app's own browser profile on your PC (`%APPDATA%\Kaset`). It is never sent anywhere except Google.
+- Everything the app saves (settings, your Google session, cache) lives in a `data` folder next to `Kaset.exe`, not in `%APPDATA%`. To reset the app, delete that folder. To move it, move the whole Kaset folder. Your session is never sent anywhere except Google.
 - The only other service the app talks to is [LRCLib](https://lrclib.net), which receives the title and artist of the current song to fetch lyrics.
 - There is no telemetry, analytics or tracking.
 - **Treat your cookie header like a password.** Never paste it anywhere else or share it with anyone.

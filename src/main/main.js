@@ -18,6 +18,26 @@ app.setAppUserModelId('com.kaset.windows');
 app.commandLine.appendSwitch('enable-features', 'HardwareMediaKeyHandling,MediaSessionService');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
+// Portable mode: keep all app data (settings, sign-in session, cache) in a `data`
+// folder next to Kaset.exe instead of %APPDATA%. When running from source it goes
+// in the project's own `data` folder. Falls back to the default only if the
+// folder can't be written to (for example under Program Files).
+(function usePortableDataFolder() {
+  const fs = require('fs');
+  const base = app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '../..');
+  const dir = path.join(base, 'data');
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    app.setPath('userData', dir);
+    app.setPath('sessionData', dir);
+    app.setPath('crashDumps', path.join(dir, 'Crashpad'));
+    app.setAppLogsPath(path.join(dir, 'logs'));
+  } catch (err) {
+    console.warn('[app] portable data folder unavailable, using default', err.message);
+  }
+})();
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
