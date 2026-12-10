@@ -134,9 +134,8 @@ class Updater extends EventEmitter {
       await new Promise((resolve, reject) => out.end((err) => (err ? reject(err) : resolve())));
       if (asset.size && got !== asset.size) throw new Error('Download was incomplete');
       const digest = String(asset.digest || '');
-      if (digest.startsWith('sha256:') && digest.slice(7).toLowerCase() !== hash.digest('hex')) {
-        throw new Error('Downloaded file failed its integrity check');
-      }
+      if (!digest.startsWith('sha256:')) throw new Error('GitHub gave no checksum for this download');
+      if (digest.slice(7).toLowerCase() !== hash.digest('hex')) throw new Error('Downloaded file failed its integrity check');
 
       // Unzip with Windows' own tools.
       this._set({ status: 'installing', progress: 100 });
@@ -178,27 +177,46 @@ function run(cmd, args, env) {
   });
 }
 
-// Runs hidden after Kaset quits. robocopy /MIR makes the folder match the new
-// build; /XD keeps the `data` folder (settings, sign-in, and this update's own work
-// folder) out of the copy and the purge. If the copy fails, the backup goes back.
+// Runs hidden after Kaset quits. Only the files that ship in the new build are
+// written: each existing one is backed up first and put back if anything fails.
+// Nothing else in the folder (the user's own files, `data`) is touched or deleted,
+// which matters because the zip has no top-level folder and may be unzipped
+// straight into Downloads or Documents.
 const APPLY_SCRIPT = `param([int]$WaitPid, [string]$Source, [string]$Target, [string]$Work)
-$ErrorActionPreference = 'SilentlyContinue'
-try { Wait-Process -Id $WaitPid -Timeout 60 } catch {}
+$ErrorActionPreference = 'Stop'
+try { Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction SilentlyContinue } catch {}
 Start-Sleep -Milliseconds 500
-Get-Process -Name Kaset | Where-Object { $_.Path -and $_.Path.StartsWith($Target) } | Stop-Process -Force
+Get-Process -Name Kaset -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target) } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 300
-$dataDir = Join-Path $Target 'data'
 $backup = Join-Path $Work 'old'
-# Keep a copy of the current version so a failed copy can be rolled back.
-& robocopy $Target $backup /MIR /XD $dataDir /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-$backedUp = $LASTEXITCODE -lt 8
-& robocopy $Source $Target /MIR /XD $dataDir /R:5 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-$ok = $LASTEXITCODE -lt 8
-if (-not $ok -and $backedUp) {
-  & robocopy $backup $Target /MIR /XD $dataDir /R:5 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+$done = New-Object System.Collections.Generic.List[string]
+$srcRoot = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\\') + '\\'
+$ok = $true
+try {
+  foreach ($f in Get-ChildItem -LiteralPath $Source -Recurse -File -Force) {
+    $rel = $f.FullName.Substring($srcRoot.Length)
+    if ($rel -like 'data\\*') { continue }
+    $dest = Join-Path $Target $rel
+    if (Test-Path -LiteralPath $dest) {
+      $bak = Join-Path $backup $rel
+      New-Item -ItemType Directory -Force -Path (Split-Path $bak) | Out-Null
+      Copy-Item -LiteralPath $dest -Destination $bak -Force
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
+    $done.Add($rel)
+  }
+} catch {
+  $ok = $false
+  foreach ($rel in $done) {
+    $bak = Join-Path $backup $rel
+    $dest = Join-Path $Target $rel
+    if (Test-Path -LiteralPath $bak) { Copy-Item -LiteralPath $bak -Destination $dest -Force -ErrorAction SilentlyContinue }
+    else { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue }
+  }
 }
 Start-Process -FilePath (Join-Path $Target 'Kaset.exe')
-if ($ok) { Remove-Item -LiteralPath $Work -Recurse -Force }
+if ($ok) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 `;
 
 module.exports = { Updater, isNewer };

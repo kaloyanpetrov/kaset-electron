@@ -108,7 +108,7 @@ function UpdateSheet({ onClose }) {
   return html`<${Modal} onClose=${busy ? null : onClose}>
     <h2>Kaset ${u.latest} is available</h2>
     <p>You have ${u.current}. ${u.canInstall ? 'Kaset will download the update, install it in this folder and restart. Your settings and sign-in are kept.' : 'Download it from GitHub.'}</p>
-    ${u.notes && html`<div class="update-notes">${u.notes}</div>`}
+    ${u.notes && html`<div class="update-notes">${plainNotes(u.notes)}</div>`}
     ${u.status === 'downloading' && html`<p>Downloading… ${u.progress || 0}%</p>`}
     ${u.status === 'installing' && html`<p>Installing… Kaset will restart in a moment.</p>`}
     ${u.status === 'error' && html`<p style="color:var(--destructive, #e5484d)">${u.error}</p>`}
@@ -118,6 +118,16 @@ function UpdateSheet({ onClose }) {
       <button class="button primary" disabled=${busy} onClick=${() => call('update.install')}>${u.canInstall ? 'Update and Restart' : 'Download'}</button>
     </div>
   </${Modal}>`;
+}
+
+/** Release notes are Markdown; show them as plain text without the markup. */
+function plainNotes(md) {
+  return String(md)
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .replace(/^\s*[-*]\s+/gm, '• ');
 }
 
 function UpdateRow() {
