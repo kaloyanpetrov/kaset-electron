@@ -580,6 +580,13 @@ img {
   font-size: 14px;
   overflow: hidden;
 }
+/* A photo needs no fill: the accent colour behind it showed as a thin ring at the
+   anti-aliased edge. */
+img.avatar {
+  background: none;
+  border: 0;
+  outline: none;
+}
 .avatar.guest {
   background: var(--fill-selected);
   color: var(--label-2);
