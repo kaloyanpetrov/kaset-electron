@@ -297,7 +297,7 @@ export function QueuePanel({ embedded }) {
             </div>`
           )}
     </div>`;
-  if (embedded) return html`<div class="side-pane glass" style="flex:1;display:flex;flex-direction:column;border-radius:28px;overflow:hidden">${body}</div>`;
+  if (embedded) return html`<${Glass} class="side-pane" radius=${28} bezel=${20} scale=${42} style="flex:1;display:flex;flex-direction:column;border-radius:28px;overflow:hidden">${body}</${Glass}>`;
   return html`<${Glass} class="side-panel" radius=${28} bezel=${20} scale=${42} interactive>${body}</${Glass}>`;
 }
 

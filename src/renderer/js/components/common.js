@@ -4,10 +4,15 @@ import { setState, useStore, state } from '../store.js';
 import { useLiquidGlass } from '../glass.js';
 
 /** Glass surface with refraction (Kaset `compatGlass`). */
-export function Glass({ as = 'div', class: cls = '', radius = 'capsule', bezel, scale, blur, interactive, children, ...rest }) {
+export function Glass({ as = 'div', class: cls = '', radius = 'capsule', bezel, scale, blur, interactive, elRef, children, ...rest }) {
   const ref = useLiquidGlass({ radius, bezel, scale, blur });
   const Tag = as;
-  return html`<${Tag} ref=${ref} class=${`glass ${interactive ? 'interactive' : ''} ${cls}`} ...${rest}>${children}</${Tag}>`;
+  // `elRef` lets a caller reach the element too (e.g. to measure it).
+  const setRef = (el) => {
+    ref.current = el;
+    if (elRef) elRef.current = el;
+  };
+  return html`<${Tag} ref=${setRef} class=${`glass ${interactive ? 'interactive' : ''} ${cls}`} ...${rest}>${children}</${Tag}>`;
 }
 
 /**
@@ -141,9 +146,12 @@ export function ContextMenu() {
   }, [menu]);
   if (!menu) return null;
   const placed = pos && pos.menu === menu;
-  return html`<div
-    class="context-menu"
-    ref=${ref}
+  return html`<${Glass}
+    class="context-menu strong"
+    radius=${16}
+    bezel=${12}
+    scale=${24}
+    elRef=${ref}
     style=${{ left: (placed ? pos.x : menu.x) + 'px', top: (placed ? pos.y : menu.y) + 'px', visibility: placed ? 'visible' : 'hidden' }}
     onContextMenu=${(e) => e.preventDefault()}
   >
@@ -164,7 +172,7 @@ export function ContextMenu() {
         ${it.checked && html`<${Icon} name="check" size=${13} />`}
       </button>`;
     })}
-  </div>`;
+  </${Glass}>`;
 }
 
 export function Toast() {
@@ -235,6 +243,6 @@ export function Slider({ value, max = 1, onScrub, onCommit, disabled, loading, f
     <div class="track"></div>
     <div class="fill" style=${{ width: frac * 100 + '%' }}></div>
     <div class="thumb" style=${{ left: frac * 100 + '%' }}></div>
-    ${hover && formatHover && drag == null && html`<div class="hover-time glass strong" style=${{ left: hover.x + 'px' }}>${formatHover(hover.v)}</div>`}
+    ${hover && formatHover && drag == null && html`<${Glass} class="hover-time strong" radius=${8} bezel=${6} scale=${10} style=${{ left: hover.x + 'px' }}>${formatHover(hover.v)}</${Glass}>`}
   </div>`;
 }

@@ -116,7 +116,8 @@ export function useLiquidGlass(opts = {}) {
     const apply = () => {
       frame = 0;
       if (!enabled) {
-        el.style.backdropFilter = '';
+        el.style.removeProperty('--lg-filter');
+        el.classList.remove('lg-refract');
         lastKey = '';
         return;
       }
@@ -127,7 +128,8 @@ export function useLiquidGlass(opts = {}) {
       if (key === lastKey) return;
       lastKey = key;
       const id = filterFor(w, h, radius, { depth, strength, blur, saturate });
-      el.style.backdropFilter = `url(#${id})`;
+      // Exposed as a CSS variable so styles can decide when it's on (see .lg-refract).
+      el.style.setProperty('--lg-filter', `url(#${id})`);
       el.classList.add('lg-refract');
     };
     const ro = new ResizeObserver(() => {

@@ -1,7 +1,7 @@
 // HomeSectionItemCard, CarouselShelf, PlaylistTrackRow and Kaset's item context menus.
 import { html, useRef, useState, useEffect } from '../lib.js';
 import { Icon } from '../icons.js';
-import { Img, Explicit, openMenu } from './common.js';
+import { Glass, Img, Explicit, openMenu } from './common.js';
 import { useStore, navigate, toast, state, setState } from '../store.js';
 import { api, player, openItem, quickPlay, isPlayable, goToArtist, goToAlbum, copyLink, pinToSidebar, isLoggedIn, report } from '../api.js';
 
@@ -92,14 +92,18 @@ export function Card({ item, rank, onActivate }) {
       ${rank != null && html`<div class="card-rank">${rank}</div>`}
       ${canQuickPlay &&
       !circle &&
-      html`<button
+      html`<${Glass}
+        as="button"
         class="card-play"
+        radius="capsule"
+        bezel=${8}
+        scale=${16}
         onClick=${(e) => {
           e.stopPropagation();
           quickPlay(item);
         }}
         title="Play"
-      ><${Icon} name="play" size=${16} /></button>`}
+      ><${Icon} name="play" size=${16} /></${Glass}>`}
     </div>
     <div class="card-text">
       <div class="card-title"><span>${item.title}</span>${item.explicit && html`<${Explicit} />`}</div>
@@ -168,12 +172,12 @@ export function Shelf({ section, onTitleClick }) {
       : html`<div class="shelf-scroller" ref=${scroller} onScroll=${update}>
           ${items.map((item, i) => html`<${Card} key=${item.id + ':' + i} item=${item} rank=${section.isChart ? i + 1 : null} onActivate=${activate} />`)}
         </div>`}
-    <button class=${`shelf-arrow left ${arrows.left ? 'visible' : ''}`} onClick=${() => page(-1)} aria-label="Scroll left">
+    <${Glass} as="button" class=${`shelf-arrow left ${arrows.left ? 'visible' : ''}`} radius="capsule" bezel=${8} scale=${16} onClick=${() => page(-1)} aria-label="Scroll left">
       <${Icon} name="chevronLeft" size=${16} weight=${2.4} />
-    </button>
-    <button class=${`shelf-arrow right ${arrows.right ? 'visible' : ''}`} onClick=${() => page(1)} aria-label="Scroll right">
+    </${Glass}>
+    <${Glass} as="button" class=${`shelf-arrow right ${arrows.right ? 'visible' : ''}`} radius="capsule" bezel=${8} scale=${16} onClick=${() => page(1)} aria-label="Scroll right">
       <${Icon} name="chevronRight" size=${16} weight=${2.4} />
-    </button>
+    </${Glass}>
   </section>`;
 }
 
