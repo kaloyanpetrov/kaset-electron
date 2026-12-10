@@ -283,9 +283,12 @@ img {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--titlebar-h) + 28px);
+  height: calc(var(--titlebar-h) + 6px);
   z-index: 30;
   pointer-events: none;
+  /* A light shade of the window colour under the blur, so titles and buttons stay
+     readable over bright artwork (the blur layers blur it in with the content). */
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--window-bg) 55%, transparent) 0%, color-mix(in srgb, var(--window-bg) 25%, transparent) 55%, transparent 100%);
 }
 /* Progressive blur instead of a colour gradient: three stacked layers, each blurring
    harder and fading out sooner, so content softens smoothly as it scrolls under the
