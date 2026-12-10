@@ -139,7 +139,7 @@ img {
     var(--glass-shadow);
 }
 
-.glass.lg-refract {
+.glass[data-lg] {
   backdrop-filter: var(--lg-filter);
 }
 
@@ -299,7 +299,7 @@ img {
   align-items: center;
   gap: 10px;
   padding-left: 22px;
-  padding-right: 8px;
+  padding-right: 12px;
   transition: left 0.32s var(--ease), padding 0.32s var(--ease);
 }
 .sidebar-collapsed .toolbar {
@@ -344,25 +344,40 @@ img {
 
 .caption-buttons {
   display: flex;
-  align-items: stretch;
-  align-self: flex-start;
-  height: 32px;
-  margin-right: -8px;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
 }
 .caption-buttons button {
-  width: 46px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--label);
-  transition: background 0.1s ease, color 0.1s ease;
+  color: var(--label-2);
+  transition: background 0.12s ease, color 0.12s ease;
 }
 .caption-buttons button:hover {
-  background: var(--fill-hover);
+  background: var(--fill-selected);
+  color: var(--label);
+}
+.caption-buttons button:active {
+  transform: scale(0.94);
 }
 .caption-buttons button.close:hover {
-  background: #c42b1c;
+  background: #e5484d;
   color: #fff;
+}
+/* Over the full-screen artwork the background is always dark. */
+.fs-chrome .caption-buttons button {
+  color: rgba(255, 255, 255, 0.75);
+}
+.fs-chrome .caption-buttons button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.fs-chrome .caption-buttons button.close:hover {
+  background: #e5484d;
 }
 .window:not(.focused) .caption-buttons {
   opacity: 0.55;
@@ -2062,16 +2077,14 @@ img {
   left: 8px;
 }
 .fs-chrome.tr {
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
 }
 .fs-chrome.br {
   bottom: 8px;
   right: 8px;
 }
-.fs-chrome .glass {
-  border-radius: 18px;
-}
+
 
 /* ═════════════════════════ Menus, toasts, modals ═════════════════════════ */
 
@@ -2391,9 +2404,9 @@ textarea.field {
   gap: 6px;
 }
 .mini-top .glass {
-  border-radius: 15px;
-  width: 30px;
-  height: 30px;
+  border-radius: 13px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   --glass-tint: rgba(20, 20, 20, 0.3);
@@ -2482,7 +2495,7 @@ textarea.field {
 .shelf-arrow.glass {
   backdrop-filter: none;
 }
-.card:hover .card-play.glass.lg-refract,
-.shelf:hover .shelf-arrow.visible.glass.lg-refract {
+.card:hover .card-play.glass[data-lg],
+.shelf:hover .shelf-arrow.visible.glass[data-lg] {
   backdrop-filter: var(--lg-filter);
 }

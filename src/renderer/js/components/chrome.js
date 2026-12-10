@@ -1,7 +1,7 @@
 // Title bar, sidebar (Sidebar.swift + KasetSidebarRow + SidebarFooterView) and account popover.
 import { html, useState, useEffect } from '../lib.js';
 import { Icon } from '../icons.js';
-import { Glass, Img, openMenu } from './common.js';
+import { Glass, Img, openMenu, CaptionButtons } from './common.js';
 import { useStore, setState, selectSection, goBack, currentStack, state, toast } from '../store.js';
 import { api, call, unpinFromSidebar, setSetting, report } from '../api.js';
 
@@ -45,13 +45,7 @@ export function TitleBar({ title }) {
       </${Glass}>`}
       <div class="toolbar-title" key=${title}>${title}</div>
       <div class="toolbar-spacer" onDblClick=${() => window.kaset.window.toggleMaximize()}></div>
-            <div class="caption-buttons no-drag">
-        <button title="Minimize" onClick=${() => window.kaset.window.minimize()}><${Icon} name="winMin" size=${16} /></button>
-        <button title=${win.maximized ? 'Restore Down' : 'Maximize'} onClick=${() => window.kaset.window.toggleMaximize()}>
-          <${Icon} name=${win.maximized ? 'winRestore' : 'winMax'} size=${16} />
-        </button>
-        <button class="close" title="Close" onClick=${() => window.kaset.window.close()}><${Icon} name="winClose" size=${16} /></button>
-      </div>
+      <${CaptionButtons} maximized=${win.maximized} />
     </div>
   </div>`;
 }

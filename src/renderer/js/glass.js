@@ -104,6 +104,7 @@ function filterFor(w, h, radius, { depth, strength, blur, saturate }) {
  */
 export function useLiquidGlass(opts = {}) {
   const ref = useRef(null);
+  const current = useRef('');
   const { radius = 'capsule', bezel = 12, scale = 30, blur = 5, saturate = 1.5 } = opts;
   // Gentler than the old lens: the SVG map is softer, so keep the bend subtle.
   const depth = Math.max(4, Math.round(bezel * 0.7));
@@ -116,8 +117,9 @@ export function useLiquidGlass(opts = {}) {
     const apply = () => {
       frame = 0;
       if (!enabled) {
+        current.current = '';
         el.style.removeProperty('--lg-filter');
-        el.classList.remove('lg-refract');
+        delete el.dataset.lg;
         lastKey = '';
         return;
       }
@@ -128,9 +130,11 @@ export function useLiquidGlass(opts = {}) {
       if (key === lastKey) return;
       lastKey = key;
       const id = filterFor(w, h, radius, { depth, strength, blur, saturate });
-      // Exposed as a CSS variable so styles can decide when it's on (see .lg-refract).
-      el.style.setProperty('--lg-filter', `url(#${id})`);
-      el.classList.add('lg-refract');
+      // Exposed as a CSS variable plus a data attribute (see `.glass[data-lg]`), so
+      // styles decide when it's on.
+      current.current = `url(#${id})`;
+      el.style.setProperty('--lg-filter', current.current);
+      el.dataset.lg = '';
     };
     const ro = new ResizeObserver(() => {
       if (!frame) frame = requestAnimationFrame(apply);
@@ -148,6 +152,14 @@ export function useLiquidGlass(opts = {}) {
       window.removeEventListener('kaset:glass-toggle', onToggle);
     };
   }, [radius, depth, strength, blur, saturate]);
+  // Preact rewrites `class` and string `style` when they change on re-render, which
+  // would drop the filter. Put it back after every render (cheap no-op otherwise).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !current.current) return;
+    if (el.style.getPropertyValue('--lg-filter') !== current.current) el.style.setProperty('--lg-filter', current.current);
+    if (!('lg' in el.dataset)) el.dataset.lg = '';
+  });
   return ref;
 }
 

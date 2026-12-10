@@ -16,6 +16,21 @@ export function Glass({ as = 'div', class: cls = '', radius = 'capsule', bezel, 
 }
 
 /**
+ * Minimize / maximize / close. Small round buttons with no pill behind them; used in
+ * the title bar and the full-screen Now Playing view.
+ */
+export function CaptionButtons({ maximized = false }) {
+  const w = (action) => () => window.kaset.window[action]();
+  return html`<div class="caption-buttons no-drag">
+    <button title="Minimize" onClick=${w('minimize')}><${Icon} name="winMin" size=${14} weight=${1.6} /></button>
+    <button title=${maximized ? 'Restore Down' : 'Maximize'} onClick=${w('toggleMaximize')}>
+      <${Icon} name=${maximized ? 'winRestore' : 'winMax'} size=${14} weight=${1.6} />
+    </button>
+    <button class="close" title="Close" onClick=${w('close')}><${Icon} name="winClose" size=${14} weight=${1.6} /></button>
+  </div>`;
+}
+
+/**
  * Google image URLs encode their size (=w544-h544, =s544). Ask for what the element
  * actually needs at the screen's pixel density instead of the full-size artwork.
  */

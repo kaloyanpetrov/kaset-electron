@@ -75,10 +75,10 @@ const P = {
   minus: '<path d="M5 12h14"/>',
   dislikeSkip: '<path d="M17 14V2"/>',
   // Windows caption glyphs (Segoe Fluent style, 1px strokes)
-  winMin: '<path d="M6 12.5h12"/>',
-  winMax: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.2"/>',
-  winRestore: '<rect x="6.5" y="8.5" width="9" height="9" rx="1.2"/><path d="M9 6.5h7.3a1.2 1.2 0 0 1 1.2 1.2V15"/>',
-  winClose: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
+  winMin: '<path d="M7.5 12h9"/>',
+  winMax: '<rect x="7.5" y="7.5" width="9" height="9" rx="2"/>',
+  winRestore: '<rect x="7" y="9" width="8" height="8" rx="1.8"/><path d="M9.5 7h5.7A1.8 1.8 0 0 1 17 8.8v5.7"/>',
+  winClose: '<path d="m8 8 8 8M16 8l-8 8"/>',
 };
 
 export function Icon({ name, size = 16, weight = 1.8, class: cls = '', style = '' }) {

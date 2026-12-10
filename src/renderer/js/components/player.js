@@ -1,7 +1,7 @@
 // PlayerBar.swift, QueueView, LyricsView, FullScreenPlayerView, MiniPlayer.
 import { html, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, CassetteIcon } from '../icons.js';
-import { Glass, Img, Slider, formatTime, openMenu, StateView, Spinner, Explicit, sizedImage } from './common.js';
+import { Glass, CaptionButtons, Img, Slider, formatTime, openMenu, StateView, Spinner, Explicit, sizedImage } from './common.js';
 import { useStore, setState, state, subscribe } from '../store.js';
 import { player, api, goToArtist, goToAlbum } from '../api.js';
 import { songMenuItems } from './items.js';
@@ -379,6 +379,7 @@ export function LyricsPanel() {
 
 export function FullScreenPlayer() {
   const p = useStore((s) => s.player);
+  const winMaximized = useStore((s) => s.ui.windowState?.maximized);
   const [pane, setPane] = useState('lyrics');
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {
@@ -437,17 +438,11 @@ export function FullScreenPlayer() {
       <${Glass} as="button" class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive title="Close (Esc)" onClick=${close}><${Icon} name="chevronDown" size=${18} weight=${2.2} /></${Glass}>
     </div>
     <div class="fs-chrome tr">
-      <${Glass} class="caption-buttons" radius="capsule" bezel=${10} scale=${20}>
-        <button title="Minimize" onClick=${() => window.kaset.window.minimize()}><${Icon} name="winMin" size=${16} /></button>
-        <button title="Maximize" onClick=${() => window.kaset.window.toggleMaximize()}><${Icon} name="winMax" size=${16} /></button>
-        <button class="close" title="Close" onClick=${() => window.kaset.window.close()}><${Icon} name="winClose" size=${16} /></button>
-      </${Glass}>
+      <${CaptionButtons} maximized=${winMaximized} />
     </div>
     <div class="fs-chrome br">
-      <${Glass} class="caption-buttons" radius="capsule" bezel=${10} scale=${20}>
-        <button title="Lyrics" style=${pane === 'lyrics' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'lyrics' ? null : 'lyrics')}><${Icon} name=${pane === 'lyrics' ? 'quoteFill' : 'quote'} size=${16} /></button>
-        <button title="Queue" style=${pane === 'queue' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'queue' ? null : 'queue')}><${Icon} name="list" size=${16} /></button>
-      </${Glass}>
+      <${Glass} as="button" class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive title="Lyrics" style=${pane === 'lyrics' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'lyrics' ? null : 'lyrics')}><${Icon} name=${pane === 'lyrics' ? 'quoteFill' : 'quote'} size=${16} /></${Glass}>
+      <${Glass} as="button" class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive title="Queue" style=${pane === 'queue' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'queue' ? null : 'queue')}><${Icon} name="list" size=${16} /></${Glass}>
     </div>
   </div>`;
 }
