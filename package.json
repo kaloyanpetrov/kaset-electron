@@ -1,0 +1,64 @@
+{
+  "name": "kaset-electron",
+  "productName": "Kaset",
+  "version": "1.0.0",
+  "description": "An unofficial, mostly AI-built Electron take on Kaset, the YouTube Music client for macOS",
+  "main": "src/main/main.js",
+  "author": "kaloyanpetrov",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "postinstall": "install-electron",
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dist": "electron-builder --win --x64",
+    "dist:dir": "electron-builder --win --x64 --dir"
+  },
+  "dependencies": {
+    "htm": "^3.1.1"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.kaset.windows",
+    "productName": "Kaset",
+    "copyright": "Copyright (c) 2025 sozercan; Copyright (c) 2026 kaloyanpetrov. MIT licensed.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "node_modules/htm/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Kaset-${version}-win-x64.${ext}"
+    },
+    "electronLanguages": [
+      "en-US",
+      "bg"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaloyanpetrov/kaset-electron.git"
+  }
+}
