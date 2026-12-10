@@ -767,11 +767,10 @@ img.avatar {
 .shelf-header {
   display: flex;
   align-items: flex-end;
-  /* Shelves use content-visibility (paint containment), so keep the arrows and
-     their glass shadow inside the shelf's box. */
-  padding-top: 4px;
   justify-content: space-between;
-  padding: 0 var(--inset);
+  /* Shelves use content-visibility (paint containment); the small top padding
+     keeps the arrows' glass shadow inside the shelf's box. */
+  padding: 4px var(--inset) 0;
   margin-bottom: 12px;
 }
 .shelf-header .more {
