@@ -152,6 +152,15 @@ export function Shelf({ section, onTitleClick }) {
           ${section.title}${section.more && html`<${Icon} name="chevronRight" size=${14} weight=${2.4} style="color:var(--label-2)" />`}
         </h2>
       </div>
+      ${(arrows.left || arrows.right) &&
+      html`<div class="shelf-arrows">
+        <${Glass} as="button" class="shelf-arrow" radius="capsule" bezel=${8} scale=${16} disabled=${!arrows.left} onClick=${() => page(-1)} aria-label="Scroll left">
+          <${Icon} name="chevronLeft" size=${14} weight=${2.4} />
+        </${Glass}>
+        <${Glass} as="button" class="shelf-arrow" radius="capsule" bezel=${8} scale=${16} disabled=${!arrows.right} onClick=${() => page(1)} aria-label="Scroll right">
+          <${Icon} name="chevronRight" size=${14} weight=${2.4} />
+        </${Glass}>
+      </div>`}
     </div>
     ${isMoods
       ? html`<div class="shelf-scroller" ref=${scroller} onScroll=${update} style="gap:12px">
@@ -172,12 +181,6 @@ export function Shelf({ section, onTitleClick }) {
       : html`<div class="shelf-scroller" ref=${scroller} onScroll=${update}>
           ${items.map((item, i) => html`<${Card} key=${item.id + ':' + i} item=${item} rank=${section.isChart ? i + 1 : null} onActivate=${activate} />`)}
         </div>`}
-    <${Glass} as="button" class=${`shelf-arrow left ${arrows.left ? 'visible' : ''}`} radius="capsule" bezel=${8} scale=${16} onClick=${() => page(-1)} aria-label="Scroll left">
-      <${Icon} name="chevronLeft" size=${16} weight=${2.4} />
-    </${Glass}>
-    <${Glass} as="button" class=${`shelf-arrow right ${arrows.right ? 'visible' : ''}`} radius="capsule" bezel=${8} scale=${16} onClick=${() => page(1)} aria-label="Scroll right">
-      <${Icon} name="chevronRight" size=${16} weight=${2.4} />
-    </${Glass}>
   </section>`;
 }
 

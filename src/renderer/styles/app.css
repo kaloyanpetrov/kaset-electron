@@ -761,31 +761,31 @@ img.avatar {
   content: '';
   flex: 0 0 1px;
 }
+/* Scroll arrows sit at the right end of the section heading, as a pair. */
+.shelf-arrows {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  margin-left: 12px;
+  /* Centre on the title line without making the header taller. */
+  margin-top: -6px;
+  margin-bottom: -2px;
+}
 .shelf-arrow {
-  position: absolute;
-  top: 80px;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  z-index: 5;
-  opacity: 0;
-  transition: opacity 0.2s ease, transform 0.3s var(--spring);
   color: var(--label);
+  transition: opacity 0.2s ease, transform 0.3s var(--spring);
 }
-.shelf:hover .shelf-arrow.visible {
-  opacity: 1;
+.shelf-arrow:active:not(:disabled) {
+  transform: scale(0.92);
 }
-.shelf-arrow:active {
-  transform: translateY(-50%) scale(0.92);
-}
-.shelf-arrow.left {
-  left: calc(var(--inset) + 4px);
-}
-.shelf-arrow.right {
-  right: calc(var(--inset) + 4px);
+.shelf-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 /* Cards (HomeSectionItemCard) */
@@ -2527,13 +2527,11 @@ textarea.field {
     0 6px 24px rgba(0, 0, 0, 0.14);
 }
 
-/* Hover buttons on cards and shelves: same glass, but the filter only runs while
-   they're shown, so scrolling a page of cards stays cheap. */
-.card-play.glass,
-.shelf-arrow.glass {
+/* Card play buttons: same glass, but the filter only runs while they're shown, so
+   scrolling a page of cards stays cheap. */
+.card-play.glass {
   backdrop-filter: none;
 }
-.card:hover .card-play.glass[data-lg],
-.shelf:hover .shelf-arrow.visible.glass[data-lg] {
+.card:hover .card-play.glass[data-lg] {
   backdrop-filter: var(--lg-filter);
 }
