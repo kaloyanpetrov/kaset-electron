@@ -202,9 +202,10 @@ try {
       New-Item -ItemType Directory -Force -Path (Split-Path $bak) | Out-Null
       Copy-Item -LiteralPath $dest -Destination $bak -Force
     }
+    # Record before copying, so a copy that fails halfway is rolled back too.
+    $done.Add($rel)
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
     Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
-    $done.Add($rel)
   }
 } catch {
   $ok = $false
