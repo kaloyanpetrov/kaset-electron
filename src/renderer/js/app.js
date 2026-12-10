@@ -162,7 +162,7 @@ function App() {
         <div class="page" key=${pageKey}>${view}</div>
       </div>
     </div>
-    <div class="titlebar-fade"></div>
+    <div class="titlebar-fade" aria-hidden="true"><i></i><i></i><i></i></div>
     <${TitleBar} title=${title} />
     <${Sidebar} />
     <div class="player-area-fade"></div>
