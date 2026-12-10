@@ -1,10 +1,15 @@
 // Liquid Glass for Chromium.
 //
-// Recreates macOS 26 `.glassEffect()` (used by Kaset through `compatGlass`) with a
-// real refraction pass: for every glass surface we render a displacement map that
-// bends the backdrop along the shape's bezel (like a convex lens edge), then blur +
-// saturate it via an SVG filter referenced from `backdrop-filter`. The specular rim,
-// tint and shadow are layered on in CSS (see styles/glass.css).
+// Lightweight refraction adapted from @real-human/liquid-glass (MIT,
+// https://www.npmjs.com/package/@real-human/liquid-glass). Instead of computing a
+// displacement map pixel by pixel, the map is a tiny SVG: two edge gradients (red
+// for x, green for y) with a blurred, neutral rounded rectangle on top. Only the
+// rim of the shape bends the backdrop, and the browser rasterises the map for us,
+// so a resize costs a string build rather than a canvas loop.
+//
+// The map feeds an SVG filter (blur, displacement, saturation) that each glass
+// surface references from `backdrop-filter`. Tint, hairline and shadow live in
+// CSS (`.glass` in styles/app.css) and are kept deliberately flat.
 import { useEffect, useRef } from './lib.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -37,61 +42,33 @@ function ensureRoot() {
   return root;
 }
 
-/** Signed distance from point to a rounded rectangle centred in (w,h). Negative inside. */
-function roundedRectSD(x, y, w, h, r) {
-  const qx = Math.abs(x - w / 2) - (w / 2 - r);
-  const qy = Math.abs(y - h / 2) - (h / 2 - r);
-  const ox = Math.max(qx, 0);
-  const oy = Math.max(qy, 0);
-  return Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;
+/**
+ * Displacement map as an SVG data URL. Mid-grey (128) means "no shift"; the red and
+ * green edge gradients push pixels near the rim, and the blurred grey rounded rect
+ * (inset by `depth`) keeps the middle of the surface undistorted.
+ */
+function displacementMap(w, h, r, depth) {
+  const fy = Math.min(45, (r / h) * 15);
+  const fx = Math.min(45, (r / w) * 15);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+<defs>
+<linearGradient id="y" x1="0" x2="0" y1="${Math.ceil(fy)}%" y2="${Math.floor(100 - fy)}%"><stop offset="0%" stop-color="#0F0"/><stop offset="100%" stop-color="#000"/></linearGradient>
+<linearGradient id="x" x1="${Math.ceil(fx)}%" x2="${Math.floor(100 - fx)}%" y1="0" y2="0"><stop offset="0%" stop-color="#F00"/><stop offset="100%" stop-color="#000"/></linearGradient>
+</defs>
+<rect width="${w}" height="${h}" fill="#808080"/>
+<g filter="blur(2px)">
+<rect width="${w}" height="${h}" fill="#000080"/>
+<rect width="${w}" height="${h}" fill="url(#y)" style="mix-blend-mode:screen"/>
+<rect width="${w}" height="${h}" fill="url(#x)" style="mix-blend-mode:screen"/>
+<rect x="${depth}" y="${depth}" width="${Math.max(0, w - 2 * depth)}" height="${Math.max(0, h - 2 * depth)}" rx="${r}" ry="${r}" fill="#808080" filter="blur(${depth}px)"/>
+</g>
+</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-function buildMap(w, h, r, bezel) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
-  const cx = w / 2;
-  const cy = h / 2;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const px = x + 0.5;
-      const py = y + 0.5;
-      const sd = roundedRectSD(px, py, w, h, r);
-      const dist = -sd;
-      let dx = 0;
-      let dy = 0;
-      if (dist > 0 && dist < bezel) {
-        // Normal via central differences of the SDF
-        const nx = roundedRectSD(px + 1, py, w, h, r) - roundedRectSD(px - 1, py, w, h, r);
-        const ny = roundedRectSD(px, py + 1, w, h, r) - roundedRectSD(px, py - 1, w, h, r);
-        const len = Math.hypot(nx, ny) || 1;
-        // Convex "squircle" lens profile: strongest bend right at the rim.
-        const t = 1 - dist / bezel;
-        const m = t * t * (3 - 2 * t);
-        dx = (-nx / len) * m;
-        dy = (-ny / len) * m;
-      } else if (dist >= bezel) {
-        // Very slight magnification towards the centre for the liquid look.
-        dx = ((cx - px) / w) * 0.06;
-        dy = ((cy - py) / h) * 0.06;
-      }
-      const i = (y * w + x) * 4;
-      d[i] = Math.round(128 + dx * 127);
-      d[i + 1] = Math.round(128 + dy * 127);
-      d[i + 2] = 128;
-      d[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
-function filterFor(w, h, radius, { bezel, scale, blur, saturate }) {
+function filterFor(w, h, radius, { depth, strength, blur, saturate }) {
   const r = Math.min(radius === 'capsule' ? h / 2 : radius, h / 2, w / 2);
-  const key = `${w}x${h}r${r.toFixed(1)}b${bezel}s${scale}bl${blur}sat${saturate}`;
+  const key = `${w}x${h}r${r.toFixed(1)}d${depth}s${strength}b${blur}sat${saturate}`;
   if (filters.has(key)) return filters.get(key);
   const id = `lg-${filters.size}-${Math.random().toString(36).slice(2, 7)}`;
   const defs = ensureRoot().firstChild;
@@ -106,8 +83,8 @@ function filterFor(w, h, radius, { bezel, scale, blur, saturate }) {
   f.setAttribute('color-interpolation-filters', 'sRGB');
   f.innerHTML = `
     <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" edgeMode="duplicate" result="blurred"/>
-    <feImage href="${buildMap(w, h, r, bezel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-    <feDisplacementMap in="blurred" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="refracted"/>
+    <feImage href="${displacementMap(w, h, r, depth)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="blurred" in2="map" scale="${strength}" xChannelSelector="R" yChannelSelector="G" result="refracted"/>
     <feColorMatrix in="refracted" type="saturate" values="${saturate}"/>`;
   defs.appendChild(f);
   filters.set(key, id);
@@ -122,11 +99,15 @@ function filterFor(w, h, radius, { bezel, scale, blur, saturate }) {
 
 /**
  * Attach refractive liquid glass to an element.
+ * `bezel` is how far in from the edge the bend reaches (px); `scale` is the strength.
  * @param {{radius?: number|'capsule', bezel?: number, scale?: number, blur?: number, saturate?: number}} opts
  */
 export function useLiquidGlass(opts = {}) {
   const ref = useRef(null);
-  const { radius = 'capsule', bezel = 14, scale = 38, blur = 6, saturate = 1.7 } = opts;
+  const { radius = 'capsule', bezel = 12, scale = 30, blur = 5, saturate = 1.5 } = opts;
+  // Gentler than the old lens: the SVG map is softer, so keep the bend subtle.
+  const depth = Math.max(4, Math.round(bezel * 0.7));
+  const strength = Math.round(scale * 0.6);
   useEffect(() => {
     const el = ref.current;
     if (!el || !supportsRefraction) return;
@@ -145,7 +126,7 @@ export function useLiquidGlass(opts = {}) {
       const key = `${w}x${h}`;
       if (key === lastKey) return;
       lastKey = key;
-      const id = filterFor(w, h, radius, { bezel, scale, blur, saturate });
+      const id = filterFor(w, h, radius, { depth, strength, blur, saturate });
       el.style.backdropFilter = `url(#${id})`;
       el.classList.add('lg-refract');
     };
@@ -164,7 +145,7 @@ export function useLiquidGlass(opts = {}) {
       cancelAnimationFrame(frame);
       window.removeEventListener('kaset:glass-toggle', onToggle);
     };
-  }, [radius, bezel, scale, blur, saturate]);
+  }, [radius, depth, strength, blur, saturate]);
   return ref;
 }
 

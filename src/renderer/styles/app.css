@@ -26,10 +26,8 @@
   --separator: rgba(0, 0, 0, 0.1);
   --glass-tint: rgba(255, 255, 255, 0.42);
   --glass-tint-strong: rgba(255, 255, 255, 0.66);
-  --glass-rim-hi: rgba(255, 255, 255, 0.95);
-  --glass-rim-lo: rgba(255, 255, 255, 0.35);
-  --glass-edge: rgba(0, 0, 0, 0.08);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 0 16px rgba(0, 0, 0, 0.05);
   --solid-panel: #ffffff;
   --glyph-knockout: #ffffff;
   --skeleton: rgba(0, 0, 0, 0.06);
@@ -51,10 +49,8 @@
     --separator: rgba(255, 255, 255, 0.1);
     --glass-tint: rgba(38, 38, 42, 0.32);
     --glass-tint-strong: rgba(30, 30, 34, 0.62);
-    --glass-rim-hi: rgba(255, 255, 255, 0.42);
-    --glass-rim-lo: rgba(255, 255, 255, 0.08);
-    --glass-edge: rgba(255, 255, 255, 0.06);
-    --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 0 18px rgba(0, 0, 0, 0.22);
     --solid-panel: #2a2a2d;
     --glyph-knockout: #1e1e1e;
     --skeleton: rgba(255, 255, 255, 0.07);
@@ -137,42 +133,12 @@ img {
   position: relative;
   isolation: isolate;
   background: var(--glass-tint);
-  backdrop-filter: blur(16px) saturate(1.8);
-  box-shadow: var(--glass-shadow), inset 0 0 0 0.5px var(--glass-edge);
-}
-
-/* Specular rim: bright on the light-facing top-left and bottom-right edges. */
-.glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    150deg,
-    var(--glass-rim-hi) 0%,
-    var(--glass-rim-lo) 22%,
-    transparent 45%,
-    transparent 62%,
-    var(--glass-rim-lo) 82%,
-    var(--glass-rim-hi) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Inner sheen */
-.glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 60%);
-  pointer-events: none;
-  z-index: -1;
+  backdrop-filter: blur(12px) saturate(1.5);
+  /* Flat glass: a soft 1px light catch on two corners and a faint ambient shadow. */
+  box-shadow:
+    inset 1px 1px 1px 0 var(--glass-highlight),
+    inset -1px -1px 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
 }
 
 .glass.strong {
@@ -196,9 +162,6 @@ img {
 .reduce-transparency .glass {
   backdrop-filter: none !important;
   background: var(--solid-panel) !important;
-}
-.reduce-transparency .glass::after {
-  display: none;
 }
 
 /* Materialize transition (glassEffectTransition(.materialize)) */
@@ -1292,12 +1255,9 @@ img {
   border-radius: 20px;
   padding: 0 14px;
 }
-/* No outline around the search field: drop the glass edge line and specular rim. */
+/* The search field sits on the page, not above it: no light catch, no shadow. */
 .search-field.glass {
-  box-shadow: var(--glass-shadow);
-}
-.search-field.glass::before {
-  display: none;
+  box-shadow: none;
 }
 .search-field .icon {
   color: var(--label-2);
@@ -2509,12 +2469,12 @@ textarea.field {
   contain-intrinsic-size: auto 56px;
 }
 
-/* Player bar: no rim or edge line, just the glass. */
-.player-bar.glass::before {
-  display: none;
-}
+/* Player bar floats over content, so it keeps a slightly deeper shadow. */
 .player-bar.glass {
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    inset 1px 1px 1px 0 var(--glass-highlight),
+    inset -1px -1px 1px 0 var(--glass-highlight),
+    0 6px 24px rgba(0, 0, 0, 0.14);
 }
 
 /* Cheap hover buttons: no per-card filters while scrolling. */

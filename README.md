@@ -47,7 +47,7 @@ Liquid Glass UI · Synced lyrics · Mini player · Media keys · No installer
 
 ### Liquid Glass on Windows
 
-Each glass surface (sidebar, player bar, panels, buttons, menus) gets its own SVG displacement map. The map is generated from a rounded-rectangle distance field with a bezel lens profile and applied with `backdrop-filter: url(#…)`, so content behind the glass bends at the edges the way it does on macOS 26. A specular rim and sheen are layered on top. Reduce Transparency switches all of these to solid surfaces.
+Each glass surface (sidebar, player bar, panels, buttons, menus) gets its own SVG displacement map, adapted from the tiny [@real-human/liquid-glass](https://www.npmjs.com/package/@real-human/liquid-glass). The map is a small SVG of edge gradients rather than a per-pixel canvas, so it's cheap to rebuild on resize. It's applied with `backdrop-filter: url(#…)`, so content behind the glass bends at the edges the way it does on macOS 26. The surfaces stay flat, with only a faint light catch and a soft shadow. Reduce Transparency switches all of these to solid surfaces.
 
 ## Download
 
@@ -131,6 +131,7 @@ Issues and pull requests are welcome, including AI-assisted ones. Please describ
 
 - **[Kaset](https://github.com/sozercan/kaset)** by [@sozercan](https://github.com/sozercan): the original macOS app, its design, and the ideas behind it. If you're on a Mac, use the real thing.
 - **[LRCLib](https://lrclib.net)** for synced lyrics.
+- **[@real-human/liquid-glass](https://www.npmjs.com/package/@real-human/liquid-glass)** (MIT): the lightweight SVG displacement map behind the Liquid Glass refraction.
 - **[Electron](https://www.electronjs.org)**, **[Preact](https://preactjs.com)** and **[htm](https://github.com/developit/htm)**.
 
 ## License
