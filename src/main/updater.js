@@ -152,14 +152,20 @@ class Updater extends EventEmitter {
 
       // Swap files after we exit, then relaunch.
       const script = path.join(this.workDir, 'apply-update.ps1');
+      const logFile = path.join(app.getPath('userData'), 'update-last.log');
       fs.writeFileSync(script, APPLY_SCRIPT, 'utf8');
-      const child = spawn(
-        'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', script, '-WaitPid', String(process.pid), '-Source', source, '-Target', this.installDir, '-Work', this.workDir],
-        { detached: true, stdio: 'ignore', windowsHide: true }
-      );
-      child.unref();
-      setTimeout(() => app.quit(), 400);
+      const stamp = () => new Date().toISOString();
+      fs.writeFileSync(logFile, `${stamp()} updater: starting helper for ${this.state.latest}\nsource=${source}\ntarget=${this.installDir}\npid=${process.pid}\n`);
+      // Launch through Start-Process so the helper is a fully independent process:
+      // a child of Kaset can be taken down with it when Kaset exits.
+      // Start-Process joins arguments with spaces and doesn't quote them, so paths get
+      // their own double quotes (inside a PowerShell single-quoted string).
+      const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
+      const qp = (v) => q(`"${v}"`);
+      const launch = `Start-Process -FilePath powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',${qp(script)},'-WaitPid',${q(process.pid)},'-Source',${qp(source)},'-Target',${qp(this.installDir)},'-Work',${qp(this.workDir)},'-Log',${qp(logFile)})`;
+      await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', launch], {});
+      fs.appendFileSync(logFile, `${stamp()} updater: helper launched, quitting\n`);
+      setTimeout(() => app.quit(), 600);
     } catch (err) {
       this._set({ status: 'error', error: `Update failed: ${err.message}`, canInstall: this.canInstall && !!this.release?.asset });
     }
@@ -182,41 +188,55 @@ function run(cmd, args, env) {
 // Nothing else in the folder (the user's own files, `data`) is touched or deleted,
 // which matters because the zip has no top-level folder and may be unzipped
 // straight into Downloads or Documents.
-const APPLY_SCRIPT = `param([int]$WaitPid, [string]$Source, [string]$Target, [string]$Work)
+const APPLY_SCRIPT = `param([int]$WaitPid, [string]$Source, [string]$Target, [string]$Work, [string]$Log)
 $ErrorActionPreference = 'Stop'
-try { Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction SilentlyContinue } catch {}
-Start-Sleep -Milliseconds 500
-Get-Process -Name Kaset -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target) } | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 300
-$backup = Join-Path $Work 'old'
-$done = New-Object System.Collections.Generic.List[string]
-$srcRoot = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\\') + '\\'
-$ok = $true
+function Log($m) { try { Add-Content -LiteralPath $Log -Value ((Get-Date -Format o) + ' helper: ' + $m) } catch {} }
+$ok = $false
 try {
-  foreach ($f in Get-ChildItem -LiteralPath $Source -Recurse -File -Force) {
-    $rel = $f.FullName.Substring($srcRoot.Length)
-    if ($rel -like 'data\\*') { continue }
-    $dest = Join-Path $Target $rel
-    if (Test-Path -LiteralPath $dest) {
-      $bak = Join-Path $backup $rel
-      New-Item -ItemType Directory -Force -Path (Split-Path $bak) | Out-Null
-      Copy-Item -LiteralPath $dest -Destination $bak -Force
+  Log ('started; waiting for pid ' + $WaitPid)
+  try { Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction SilentlyContinue } catch {}
+  Start-Sleep -Milliseconds 500
+  Get-Process -Name Kaset -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target) } | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 500
+  $backup = Join-Path $Work 'old'
+  $done = New-Object System.Collections.Generic.List[string]
+  $srcRoot = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\') + '\'
+  try {
+    foreach ($f in Get-ChildItem -LiteralPath $Source -Recurse -File -Force) {
+      $rel = $f.FullName.Substring($srcRoot.Length)
+      if ($rel -like 'data\*') { continue }
+      $dest = Join-Path $Target $rel
+      if (Test-Path -LiteralPath $dest) {
+        $bak = Join-Path $backup $rel
+        New-Item -ItemType Directory -Force -Path (Split-Path $bak) | Out-Null
+        Copy-Item -LiteralPath $dest -Destination $bak -Force
+      }
+      # Record before copying, so a copy that fails halfway is rolled back too.
+      $done.Add($rel)
+      New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+      Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
     }
-    # Record before copying, so a copy that fails halfway is rolled back too.
-    $done.Add($rel)
-    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-    Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
+    $ok = $true
+    Log ('copied ' + $done.Count + ' files')
+  } catch {
+    Log ('copy failed: ' + $_.Exception.Message + ' - rolling back')
+    foreach ($rel in $done) {
+      $bak = Join-Path $backup $rel
+      $dest = Join-Path $Target $rel
+      if (Test-Path -LiteralPath $bak) { Copy-Item -LiteralPath $bak -Destination $dest -Force -ErrorAction SilentlyContinue }
+      else { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue }
+    }
   }
 } catch {
-  $ok = $false
-  foreach ($rel in $done) {
-    $bak = Join-Path $backup $rel
-    $dest = Join-Path $Target $rel
-    if (Test-Path -LiteralPath $bak) { Copy-Item -LiteralPath $bak -Destination $dest -Force -ErrorAction SilentlyContinue }
-    else { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue }
-  }
+  Log ('error: ' + $_.Exception.Message)
 }
-Start-Process -FilePath (Join-Path $Target 'Kaset.exe')
+# Always bring Kaset back, updated or (after a rollback) as before.
+try {
+  Start-Process -FilePath (Join-Path $Target 'Kaset.exe') -WorkingDirectory $Target
+  Log 'restarted Kaset'
+} catch {
+  Log ('could not restart Kaset: ' + $_.Exception.Message)
+}
 if ($ok) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 `;
 
