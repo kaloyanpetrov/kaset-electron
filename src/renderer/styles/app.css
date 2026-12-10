@@ -37,7 +37,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --window-bg: #1e1e1e;
+    --window-bg: #191919;
     --label: rgba(255, 255, 255, 0.88);
     --label-2: rgba(255, 255, 255, 0.55);
     --label-3: rgba(255, 255, 255, 0.27);
@@ -46,12 +46,12 @@
     --fill-hover: rgba(255, 255, 255, 0.08);
     --fill-selected: rgba(152, 152, 157, 0.22);
     --separator: rgba(255, 255, 255, 0.1);
-    --glass-tint: rgba(38, 38, 42, 0.32);
-    --glass-tint-strong: rgba(30, 30, 34, 0.62);
+    --glass-tint: rgba(31, 31, 34, 0.32);
+    --glass-tint-strong: rgba(25, 25, 28, 0.62);
     --glass-highlight: rgba(255, 255, 255, 0.14);
     --glass-shadow: 0 0 18px rgba(0, 0, 0, 0.22);
-    --solid-panel: #2a2a2d;
-    --glyph-knockout: #1e1e1e;
+    --solid-panel: #222225;
+    --glyph-knockout: #191919;
     --skeleton: rgba(255, 255, 255, 0.07);
     --scrollbar: rgba(255, 255, 255, 0.22);
     color-scheme: dark;
@@ -2504,7 +2504,7 @@ textarea.field {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sidebar-bg: #19191b;
+    --sidebar-bg: #151516;
   }
 }
 

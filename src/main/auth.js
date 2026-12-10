@@ -141,7 +141,7 @@ class AuthService extends EventEmitter {
       parent,
       modal: false,
       title: 'Sign in to YouTube Music',
-      backgroundColor: '#1e1e1e',
+      backgroundColor: '#191919',
       autoHideMenuBar: true,
       icon: path.join(__dirname, '../renderer/icon.png'),
       webPreferences: {

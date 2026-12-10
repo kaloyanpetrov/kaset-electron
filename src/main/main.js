@@ -80,7 +80,7 @@ function createMainWindow() {
     show: false,
     title: 'Kaset',
     icon: ICON,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#f5f5f7',
     roundedCorners: true,
     webPreferences: {
       preload: path.join(__dirname, '../preload/app-preload.js'),
