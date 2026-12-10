@@ -200,11 +200,11 @@ try {
   Start-Sleep -Milliseconds 500
   $backup = Join-Path $Work 'old'
   $done = New-Object System.Collections.Generic.List[string]
-  $srcRoot = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\') + '\'
+  $srcRoot = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\\') + '\\'
   try {
     foreach ($f in Get-ChildItem -LiteralPath $Source -Recurse -File -Force) {
       $rel = $f.FullName.Substring($srcRoot.Length)
-      if ($rel -like 'data\*') { continue }
+      if ($rel -like 'data\\*') { continue }
       $dest = Join-Path $Target $rel
       if (Test-Path -LiteralPath $dest) {
         $bak = Join-Path $backup $rel
