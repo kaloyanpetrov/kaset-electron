@@ -37,6 +37,8 @@ const P = {
   quote: '<path d="M21 14.5a2 2 0 0 1-2 2H8l-4.5 4v-15a2 2 0 0 1 2-2H19a2 2 0 0 1 2 2z"/><path d="M8.2 8h2.4v2.3c0 1-.6 1.8-1.7 2.2M13.4 8h2.4v2.3c0 1-.6 1.8-1.7 2.2"/>',
   quoteFill: '<path ' + F + ' d="M21 14.5a2 2 0 0 1-2 2H8l-4.5 4v-15a2 2 0 0 1 2-2H19a2 2 0 0 1 2 2z"/><path stroke="var(--glyph-knockout)" d="M8.2 8h2.4v2.3c0 1-.6 1.8-1.7 2.2M13.4 8h2.4v2.3c0 1-.6 1.8-1.7 2.2"/>',
   list: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.2" cy="6" r="1.3" ' + F + '/><circle cx="4.2" cy="12" r="1.3" ' + F + '/><circle cx="4.2" cy="18" r="1.3" ' + F + '/>',
+  airplay: '<path d="M7.1 16.9a7 7 0 1 1 9.8 0"/><path d="M4.4 19.6a10.8 10.8 0 1 1 15.2 0"/><path d="m12 13.5 5 7.5H7z" ' + F + '/>',
+  homepod: '<rect x="4.5" y="3.5" width="15" height="17" rx="6.5"/><path d="M8.5 6.6c2.2.9 4.8.9 7 0"/>',
   pipEnter: '<rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="11.5" width="7" height="5.5" rx="1.2" ' + F + '/><path d="M6 8l4 4M6 8v3M6 8h3"/>',
   pipExit: '<rect x="2" y="4" width="20" height="16" rx="3"/><rect x="12" y="11.5" width="7" height="5.5" rx="1.2" ' + F + '/><path d="M10 12 6 8M10 12V9M10 12H7"/>',
   miniPlayer: '<rect x="2.5" y="4" width="19" height="16" rx="3.2"/><rect x="12" y="11.5" width="6.5" height="5.5" rx="1.2" ' + F + '/>',

@@ -21,5 +21,6 @@ contextBridge.exposeInMainWorld('kaset', {
   onAuthState: on('auth:state'),
   onSettings: on('settings:changed'),
   onUpdate: on('update:state'),
+  onAirPlay: on('airplay:state'),
   onCommand: on('app:command'),
 });

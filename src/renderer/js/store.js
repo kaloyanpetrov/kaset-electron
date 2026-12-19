@@ -8,6 +8,7 @@ export const state = {
   account: null,
   settings: {},
   update: { status: 'idle' },
+  airplay: { scanning: false, devices: [], device: null, status: 'off', error: null },
   player: {
     currentTrack: null,
     queue: [],
@@ -24,6 +25,7 @@ export const state = {
     hasVideo: false,
     showVideo: false,
     isMiniPlayerVisible: false,
+    outputDelay: 0,
   },
   nav: {
     section: 'home', // NavigationItem or 'pinned:<id>'
@@ -36,6 +38,7 @@ export const state = {
     showQueue: false,
     showFullScreen: false,
     contextMenu: null,
+    airplayMenu: null,
     toast: null,
     modal: null,
     accountPopover: false,
@@ -121,8 +124,8 @@ export function selectSection(section) {
 // ───────────── toasts ─────────────
 
 let toastTimer = null;
-export function toast(message, icon = 'check') {
+export function toast(message, icon = 'check', ms = 2200) {
   clearTimeout(toastTimer);
   setState({ ui: { toast: { message, icon, id: Date.now() } } });
-  toastTimer = setTimeout(() => setState({ ui: { toast: null } }), 2200);
+  toastTimer = setTimeout(() => setState({ ui: { toast: null } }), ms);
 }

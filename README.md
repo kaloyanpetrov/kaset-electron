@@ -85,8 +85,20 @@ You can browse, search and play without signing in.
 
 - Everything the app saves (settings, your Google session, cache) lives in a `data` folder next to `Kaset.exe`, not in `%APPDATA%`. To reset the app, delete that folder. To move it, move the whole Kaset folder. Your session is never sent anywhere except Google.
 - The only other service the app talks to is [LRCLib](https://lrclib.net), which receives the title and artist of the current song to fetch lyrics.
+- When you open the AirPlay menu, the app looks for speakers on your own network. Nothing about that leaves the network.
 - There is no telemetry, analytics or tracking.
 - **Treat your cookie header like a password.** Never paste it anywhere else or share it with anyone.
+
+## Playing on a HomePod (AirPlay)
+
+Click the AirPlay button in the player bar and pick a speaker. The PC goes quiet, and Kaset's volume control becomes the speaker's. Choose **This PC** to switch back.
+
+- The PC and the speaker must be on the same network. The first time, Windows Firewall asks about Kaset: allow it for the type of network you are on. If the speaker connects but stays silent, this is the usual reason.
+- If a HomePod refuses, open the Home app on your iPhone, go to Home Settings > Speakers & TV, and allow everyone on the same network.
+- Sound arrives about 2 seconds late, so pausing, skipping and video are behind by that much.
+- One speaker at a time: no multi-room, and a stereo pair of HomePods is not supported as a pair.
+- Changing the volume or pausing on the HomePod itself is not reflected in Kaset, and the song doesn't show up as Now Playing on your iPhone.
+- Apple TVs, Macs and other devices that ask for a pairing code don't work.
 
 ## Keyboard shortcuts
 
@@ -114,13 +126,14 @@ You can browse, search and play without signing in.
 | `src/main/ytmusic.js`, `src/main/parsers.js` | A YouTube Music InnerTube client modelled on Kaset's `YTMusicClient`, with SAPISIDHASH auth from the session cookies. |
 | `src/main/player.js` | Plays audio the way Kaset does: a hidden YouTube Music page is driven through its own router, and an injected observer reports state back. The app keeps its own queue, shuffle, repeat and radio. |
 | `src/main/auth.js` | Google sign-in window and the cookie-import fallback. |
+| `src/main/airplay` | Finds AirPlay 2 speakers, records only Kaset's own audio and streams it from a separate process with [node-airplay](https://github.com/sonn-audio/node-airplay). |
 | `src/main/lyrics.js` | Synced lyrics from LRCLib. |
 | `src/renderer` | The UI, in Preact and htm with no build step. Each view loosely follows a SwiftUI view from the original app. |
 
 ## Known gaps
 
 - Playback depends on YouTube Music's web player. If Google shows its "unusual traffic" check, the app opens that page so you can complete it, then carries on.
-- macOS-only features are not ported: AirPlay, the Apple Intelligence command bar, AppleScript and Shortcuts, Handoff and Touch Bar.
+- macOS-only features are not ported: the Apple Intelligence command bar, AppleScript and Shortcuts, Handoff and Touch Bar.
 - No Last.fm scrobbling, system-wide equalizer or taskbar thumbnail buttons yet.
 - Google can block sign-in in embedded windows. The cookie import is the fallback.
 - Windows only for now. It may run on macOS or Linux from source, but that isn't tested.
@@ -134,6 +147,7 @@ Issues and pull requests are welcome, including AI-assisted ones. Please describ
 - **[Kaset](https://github.com/sozercan/kaset)** by [@sozercan](https://github.com/sozercan): the original macOS app, its design, and the ideas behind it. If you're on a Mac, use the real thing.
 - **[LRCLib](https://lrclib.net)** for synced lyrics.
 - **[@real-human/liquid-glass](https://www.npmjs.com/package/@real-human/liquid-glass)** (MIT): the lightweight SVG displacement map behind the Liquid Glass refraction.
+- **[@sonn-audio/node-airplay](https://github.com/sonn-audio/node-airplay)** (Apache-2.0), based on Music Assistant's cliairplay, for AirPlay 2, and **[@noble/ciphers](https://github.com/paulmillr/noble-ciphers)** (MIT).
 - **[Electron](https://www.electronjs.org)**, **[Preact](https://preactjs.com)** and **[htm](https://github.com/developit/htm)**.
 
 ## License

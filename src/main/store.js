@@ -20,6 +20,8 @@ const DEFAULTS = {
   contentLanguage: 'en',
   lyricsShowRomanization: false,
   autoCheckUpdates: true,
+  airplayVolumes: {}, // speaker id -> last volume used on it
+  airplayIdentity: null, // how this PC identifies itself to speakers
 };
 
 class Store {

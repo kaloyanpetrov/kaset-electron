@@ -11,10 +11,13 @@
     "postinstall": "install-electron",
     "start": "electron .",
     "dev": "electron . --dev",
+    "test": "node --test test/*.test.js",
     "dist": "electron-builder --win --x64",
     "dist:dir": "electron-builder --win --x64 --dir"
   },
   "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@sonn-audio/node-airplay": "0.1.6",
     "htm": "^3.1.1"
   },
   "devDependencies": {
@@ -32,7 +35,9 @@
     "files": [
       "src/**/*",
       "package.json",
-      "node_modules/htm/**/*"
+      "node_modules/htm/**/*",
+      "node_modules/@sonn-audio/node-airplay/**/*",
+      "node_modules/@noble/ciphers/**/*"
     ],
     "win": {
       "target": [

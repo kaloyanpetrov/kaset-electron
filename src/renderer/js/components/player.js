@@ -5,6 +5,7 @@ import { Glass, CaptionButtons, Img, Slider, formatTime, openMenu, StateView, Sp
 import { useStore, setState, state, subscribe } from '../store.js';
 import { player, api, goToArtist, goToAlbum } from '../api.js';
 import { songMenuItems } from './items.js';
+import { AirPlayButton } from './airplay.js';
 
 // Smoothly interpolated playback position between main-process updates.
 let progressBase = { value: 0, at: performance.now(), playing: false, id: null };
@@ -66,6 +67,9 @@ export function PlayerBar() {
   const [volumeOpen, setVolumeOpen] = useState(false);
   const volTimer = useRef(null);
   const lastVolume = useRef(0.7);
+  // Unmuting a speaker must not reuse the PC's level, which can be far too loud for it.
+  const onSpeaker = useStore((s) => s.airplay.status === 'on');
+  useEffect(() => void (lastVolume.current = onSpeaker ? 0.25 : 0.7), [onSpeaker]);
   // The volume slider opens on hover and closes shortly after the pointer leaves,
   // so there's time to travel from the button up to the slider.
   const showVolume = () => {
@@ -113,6 +117,7 @@ export function PlayerBar() {
         ['lyrics', 'Lyrics'],
         ['queue', 'Queue'],
         ['video', 'Video'],
+        ['airplay', 'AirPlay'],
         ['miniPlayer', 'Mini Player'],
       ].map(([key, label]) => ({
         label,
@@ -192,6 +197,7 @@ export function PlayerBar() {
         ${visible('queue') && html`<${PBButton} icon="list" label="Queue" accent=${ui.showQueue} selected=${ui.showQueue} onClick=${() => setState({ ui: { showQueue: !ui.showQueue, showLyrics: false } })} />`}
         ${visible('video') &&
         html`<${PBButton} icon=${p.showVideo ? 'pipExit' : 'pipEnter'} size=${15} label="Video (Ctrl+Shift+V)" accent=${p.showVideo} selected=${p.showVideo} disabled=${!track || !p.hasVideo} onClick=${() => player.setShowVideo(!p.showVideo)} />`}
+        ${visible('airplay') && html`<${AirPlayButton} />`}
         ${visible('miniPlayer') && html`<${PBButton} icon=${p.isMiniPlayerVisible ? 'macwindow' : 'miniPlayer'} size=${15} label="Switch to Mini Player (Ctrl+Shift+M)" onClick=${() => player.toggleMini()} />`}
       </div>
     </${Glass}>
@@ -368,7 +374,8 @@ export function useLyrics() {
 
 export function LyricsBody({ big }) {
   const { status, lyrics } = useLyrics();
-  const progress = useProgress(10);
+  // An AirPlay speaker plays a moment after the page does; the lyrics follow what is heard.
+  const progress = useProgress(10) - useStore((s) => s.player.outputDelay || 0);
   const bodyRef = useRef(null);
   const synced = lyrics?.synced && lyrics.synced.length ? lyrics.synced : null;
   const currentIdx = useMemo(() => {
@@ -488,6 +495,7 @@ export function FullScreenPlayer() {
       <${CaptionButtons} maximized=${winMaximized} />
     </div>
     <div class="fs-chrome br">
+      <${Glass} class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive><${AirPlayButton} /></${Glass}>
       <${Glass} as="button" class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive title="Lyrics" style=${pane === 'lyrics' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'lyrics' ? null : 'lyrics')}><${Icon} name=${pane === 'lyrics' ? 'quoteFill' : 'quote'} size=${16} /></${Glass}>
       <${Glass} as="button" class="circle-button" radius="capsule" bezel=${10} scale=${22} interactive title="Queue" style=${pane === 'queue' ? 'color:var(--accent)' : ''} onClick=${() => setPane(pane === 'queue' ? null : 'queue')}><${Icon} name="list" size=${16} /></${Glass}>
     </div>

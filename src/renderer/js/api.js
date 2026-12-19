@@ -60,6 +60,12 @@ export const player = {
   toggleMini: () => call('player.toggleMini'),
 };
 
+export const airplay = {
+  scan: () => call('airplay.scan').catch(report),
+  connect: (id) => call('airplay.connect', id).catch(report),
+  disconnect: () => call('airplay.disconnect').catch(report),
+};
+
 /** Strips UI-only fields so songs survive structured cloning. */
 function clean(x) {
   return JSON.parse(JSON.stringify(x ?? null));

@@ -5,6 +5,7 @@ import { call, player } from './api.js';
 import { setGlassEnabled } from './glass.js';
 import { TitleBar, Sidebar, toggleSidebar, pageTitleFor } from './components/chrome.js';
 import { PlayerBar, QueuePanel, LyricsPanel, FullScreenPlayer, MiniPlayer } from './components/player.js';
+import { AirPlayMenu } from './components/airplay.js';
 import { ContextMenu, Toast } from './components/common.js';
 import { Modals } from './components/modals.js';
 import {
@@ -63,6 +64,11 @@ async function bootstrap() {
   window.kaset.window?.onState((w) => setState({ ui: { windowState: w } }));
   call('update.state').then((u) => u && setState({ update: u })).catch(() => {});
   window.kaset.onUpdate?.((u) => setState({ update: u }));
+  call('airplay.state').then((a) => setState({ airplay: a })).catch(() => {});
+  window.kaset.onAirPlay?.((a) => {
+    if (a.error && a.error !== state.airplay.error && !state.ui.airplayMenu) toast(a.error, 'warning', 6000);
+    setState({ airplay: a });
+  });
   window.kaset.onCommand?.((cmd) => runCommand(cmd));
 }
 
@@ -174,6 +180,7 @@ function App() {
     ${ui.fullScreen && html`<${FullScreenPlayer} />`}
     <${Modals} />
     <${ContextMenu} />
+    <${AirPlayMenu} />
     <${Toast} />
   </div>`;
 }

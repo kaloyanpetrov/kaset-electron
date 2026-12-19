@@ -2250,6 +2250,39 @@ img.avatar {
   padding: 6px 10px 4px;
 }
 
+.airplay-menu {
+  width: 260px;
+}
+.airplay-menu .menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+}
+.airplay-menu .spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 1.5px;
+}
+.airplay-note {
+  margin: 0;
+  padding: 4px 10px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--label-2);
+}
+.airplay-note.error {
+  color: #ff453a;
+}
+.airplay-connecting .icon {
+  animation: airplayPulse 1s ease-in-out infinite alternate;
+}
+@keyframes airplayPulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
 .toast {
   position: absolute;
   left: 50%;

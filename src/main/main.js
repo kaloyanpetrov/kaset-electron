@@ -10,6 +10,7 @@ const { YTMusicClient } = require('./ytmusic');
 const { PlayerService } = require('./player');
 const { getLyrics } = require('./lyrics');
 const { Updater } = require('./updater');
+const { AirPlayService } = require('./airplay');
 
 const isDev = process.argv.includes('--dev');
 const ICON = path.join(__dirname, '../renderer/icon.png');
@@ -44,7 +45,7 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 
-let store, auth, api, player, updater;
+let store, auth, api, player, updater, airplay;
 let mainWindow = null;
 let miniWindow = null;
 let tray = null;
@@ -280,6 +281,11 @@ const handlers = {
   'player.rate': (r) => player.rate(r),
   'player.setShowVideo': (v) => player.setShowVideo(v),
   'player.toggleMini': () => toggleMiniPlayer(),
+  // airplay
+  'airplay.state': () => airplay.state,
+  'airplay.scan': () => airplay.scan(),
+  'airplay.connect': (id) => airplay.connect(id),
+  'airplay.disconnect': () => airplay.disconnect(),
   'lyrics.get': (song) => getLyrics(api, song),
   // settings
   'settings.all': () => store.all(),
@@ -395,6 +401,9 @@ app.whenReady().then(async () => {
     }
   });
 
+  airplay = new AirPlayService({ player, store });
+  airplay.on('state', (s) => broadcast('airplay:state', s));
+
   auth.on('state', (state) => broadcast('auth:state', state));
   auth.on('login', () => {
     api.cache.invalidate();
@@ -417,6 +426,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   quitting = true;
+  if (airplay) airplay.destroy();
   if (player) player.destroy();
   if (store) store.flush();
 });

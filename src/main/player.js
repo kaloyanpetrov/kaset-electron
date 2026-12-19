@@ -22,6 +22,7 @@ class PlayerService extends EventEmitter {
     this.videoWindowVisible = false;
     this.pending = null; // { videoId, at }
     this.likeOverride = null; // { videoId, status, until }
+    this.output = null; // AirPlay speaker in use: { volume, delay, setVolume }
     this.state = {
       currentTrack: null,
       queue: [], // [{ id, song, source: 'user' | 'suggested' }]
@@ -38,6 +39,7 @@ class PlayerService extends EventEmitter {
       isShowingAd: false,
       hasVideo: false,
       showVideo: false,
+      outputDelay: 0, // seconds between the page playing a sound and it being heard
       error: null,
       queueVersion: 0,
     };
@@ -138,7 +140,7 @@ class PlayerService extends EventEmitter {
     if (!this.win) return;
     try {
       await this.win.webContents.executeJavaScript(S.OBSERVER, true);
-      await this.win.webContents.executeJavaScript(S.CONTROL.volume(this.state.volume), true);
+      await this.win.webContents.executeJavaScript(S.CONTROL.volume(this.output ? 1 : this.state.volume), true);
       if (this.state.showVideo) await this.win.webContents.executeJavaScript(S.VIDEO_MODE_ON, true);
     } catch (err) {
       console.warn('[player] inject failed', err.message);
@@ -498,8 +500,20 @@ class PlayerService extends EventEmitter {
   async setVolume(volume) {
     volume = Math.max(0, Math.min(1, Number(volume) || 0));
     this._set({ volume });
+    if (this.output) return this.output.setVolume(volume);
     this.store.set('volume', volume);
     await this._exec(S.CONTROL.volume(volume));
+  }
+
+  /**
+   * Sends the sound to an AirPlay speaker, or back to this PC with null. While a speaker is
+   * in use the volume control is the speaker's, and the PC's own volume is kept for later.
+   */
+  async setOutput(output) {
+    this.output = output;
+    const volume = output ? output.volume : this.store.get('volume') ?? 1;
+    this._set({ volume, outputDelay: output ? output.delay : 0 });
+    await this._exec(S.CONTROL.volume(output ? 1 : volume));
   }
 
   cycleShuffle() {
