@@ -7,6 +7,7 @@ const path = require('path');
 const DEFAULTS = {
   appearance: 'system', // system | light | dark
   closeToTray: true, // Kaset keeps music playing when the window is closed
+  trayHintShown: false, // the one-time "still running" note after the first close
   showNotifications: true,
   volume: 1,
   shuffleMode: 'off', // off | on | smart

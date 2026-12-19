@@ -362,6 +362,8 @@ img {
 }
 
 .circle-button {
+  /* Never squeezed by a long title next to it, which would make it an ellipse. */
+  flex: none;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1421,6 +1423,7 @@ img.avatar {
   background: var(--fill-hover);
 }
 .top-result img {
+  flex: none;
   width: 96px;
   height: 96px;
   border-radius: 12px;
@@ -1764,6 +1767,8 @@ img.avatar {
   gap: 10px;
   animation: materialize 0.2s var(--ease);
   z-index: 60;
+  cursor: pointer;
+  touch-action: none;
 }
 .vslider {
   position: relative;
@@ -1785,10 +1790,6 @@ img.avatar {
 }
 .vslider.dragging .fill {
   transition: none;
-}
-.vslider {
-  cursor: pointer;
-  touch-action: none;
 }
 .vol-readout {
   font-size: 11px;

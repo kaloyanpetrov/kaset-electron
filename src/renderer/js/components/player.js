@@ -286,10 +286,10 @@ function VolumeOverlay({ volume, icon, onEnter, onLeave, anchor }) {
   };
   const shown = drag ?? volume;
   return html`<div ref=${box} style=${{ position: 'absolute', left: left + 'px', bottom: 0 }} onMouseEnter=${onEnter} onMouseLeave=${() => !dragging.current && onLeave()}>
-    <${Glass} class="volume-overlay strong" radius="capsule" bezel=${12} scale=${26}
+    <${Glass} class="volume-overlay strong" radius="capsule" bezel=${12} scale=${26} onPointerDown=${down}
       onWheel=${(e) => send(Math.min(1, Math.max(0, volume - Math.sign(e.deltaY) * 0.04)))}>
       <div class="vol-readout">${Math.round(shown * 100)}</div>
-      <div class="vslider ${drag != null ? 'dragging' : ''}" ref=${track} onPointerDown=${down}><div class="fill" style=${{ height: shown * 100 + '%' }}></div></div>
+      <div class="vslider ${drag != null ? 'dragging' : ''}" ref=${track}><div class="fill" style=${{ height: shown * 100 + '%' }}></div></div>
       <${Icon} name=${icon} size=${15} />
     </${Glass}>
   </div>`;

@@ -2,7 +2,7 @@
 // Kaset for Windows — main process. Mirrors Kaset's KasetApp / AppDelegate:
 // a single main window, background audio when the window closes, a mini player,
 // a kaset:// URL scheme and media integration.
-const { app, BrowserWindow, ipcMain, nativeTheme, Menu, Tray, shell, clipboard, nativeImage, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, Menu, Notification, Tray, shell, clipboard, nativeImage, dialog, screen } = require('electron');
 const path = require('path');
 const { Store } = require('./store');
 const { AuthService } = require('./auth');
@@ -116,7 +116,7 @@ function createMainWindow() {
     if (!quitting && store.get('closeToTray')) {
       e.preventDefault();
       mainWindow.hide();
-      ensureTray();
+      showTrayHint();
     }
   });
   mainWindow.on('closed', () => {
@@ -188,10 +188,25 @@ function ensureTray() {
   updateTrayMenu();
 }
 
+/** Windows tucks new tray icons away, so say once where Kaset went. */
+function showTrayHint() {
+  if (store.get('trayHintShown') || !Notification.isSupported()) return;
+  store.set('trayHintShown', true);
+  const note = new Notification({ title: 'Kaset is still running', body: 'Find it in the system tray. Right-click the icon there to quit.', silent: true });
+  note.on('click', showMainWindow);
+  note.show();
+}
+
+let trayShows = '';
 function updateTrayMenu() {
   if (!tray) return;
   const s = player.state;
   const track = s.currentTrack;
+  // This runs several times a second during playback, and replacing the menu closes it
+  // under the pointer. Only touch it when something in it changes.
+  const shows = JSON.stringify([track?.title, track?.subtitle, s.isPlaying]);
+  if (shows === trayShows) return;
+  trayShows = shows;
   tray.setToolTip(track ? `${track.title} — ${track.subtitle || ''}` : 'Kaset');
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -306,6 +321,7 @@ const handlers = {
   'shell.openExternal': (url) => (/^https?:\/\//.test(url) ? shell.openExternal(url) : null),
   'clipboard.write': (text) => clipboard.writeText(String(text)),
   'app.showMain': () => showMainWindow(),
+  'app.quit': () => app.quit(),
   'app.version': () => app.getVersion(),
   'app.confirm': async (opts) => {
     const res = await dialog.showMessageBox(BrowserWindow.getFocusedWindow() || mainWindow, {
@@ -416,6 +432,7 @@ app.whenReady().then(async () => {
   if (store.get('autoCheckUpdates') !== false) updater.startAutoCheck();
 
   createMainWindow();
+  ensureTray();
   // Preload the playback page so the router is warm before the first play (Kaset does the same),
   // but only after the UI is up so it doesn't compete with startup.
   mainWindow.webContents.once('did-finish-load', () => setTimeout(() => !quitting && player.ensureWindow(), 2500));

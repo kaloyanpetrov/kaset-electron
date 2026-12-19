@@ -135,6 +135,14 @@ function movePinned(from, to) {
   setSetting('sidebarPinnedItems', items);
 }
 
+const guestMenu = (e) =>
+  openMenu(e, [
+    { label: 'Sign In', icon: 'person', action: () => setState({ ui: { modal: { type: 'signIn' } } }) },
+    { label: 'Settings…', icon: 'gear', action: () => setState({ ui: { modal: { type: 'settings' } } }) },
+    '-',
+    { label: 'Quit Kaset', icon: 'power', action: () => call('app.quit') },
+  ]);
+
 function SidebarFooter() {
   const auth = useStore((s) => s.auth);
   const account = useStore((s) => s.account);
@@ -151,7 +159,7 @@ function SidebarFooter() {
           </div>
           <${Icon} name="chevronUpDown" size=${11} weight=${2} class="profile-chevron" />
         </button>`
-      : html`<button class="profile-button" onClick=${() => setState({ ui: { modal: { type: 'signIn' } } })} aria-label="Sign in">
+      : html`<button class="profile-button" onClick=${() => setState({ ui: { modal: { type: 'signIn' } } })} onContextMenu=${guestMenu} aria-label="Sign in">
           <div class="avatar guest"><${Icon} name="person" size=${16} /></div>
           <div class="profile-text">
             <div class="profile-name">${auth === 'loggingIn' ? 'Signing in…' : 'Sign In'}</div>
@@ -204,6 +212,7 @@ function AccountPopover() {
     <div class="popover-divider"></div>
     <button class="menu-item" onClick=${() => (close(), setState({ ui: { modal: { type: 'settings' } } }))}><${Icon} name="gear" size=${15} /><span class="label">Settings…</span></button>
     <button class="menu-item" onClick=${() => (close(), call('shell.openExternal', 'https://music.youtube.com/'))}><${Icon} name="externalLink" size=${15} /><span class="label">Open YouTube Music</span></button>
+    <button class="menu-item" onClick=${() => (close(), call('app.quit'))}><${Icon} name="power" size=${15} /><span class="label">Quit Kaset</span></button>
     <div class="popover-divider"></div>
     <button
       class="menu-item destructive"

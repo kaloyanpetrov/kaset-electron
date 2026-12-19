@@ -40,7 +40,7 @@ Liquid Glass UI · Synced lyrics · Mini player · Media keys · No installer
 - A queue panel with drag to reorder, autoplay radio, and session restore.
 - Synced lyrics from LRCLib, falling back to YouTube Music lyrics, in a side panel and the full-screen Now Playing view.
 - A mini player that floats on top of other windows (Ctrl+Shift+M).
-- Close to tray, so music keeps playing. The tray menu has playback controls.
+- Close to tray, so music keeps playing. The tray menu has playback controls and Quit, which is also in the profile menu.
 - Windows media keys and the system media overlay (SMTC), via the hidden YouTube Music page's Media Session.
 - Light, dark, and system appearance; a Reduce Transparency option; and the content language setting.
 - `kaset://play?v=VIDEO_ID` deep links.

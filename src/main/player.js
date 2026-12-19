@@ -174,9 +174,9 @@ class PlayerService extends EventEmitter {
 
   _applyObserved(s) {
     const track = this.state.currentTrack;
-    // A load that the page answered with a different id (e.g. the music-video version of the
-    // song) still counts as loaded once it has been playing a while.
-    if (this.pending && track && s.videoId && s.videoId !== track.videoId && s.isPlaying && !s.isAd && Date.now() - this.pending.at > 8000) {
+    // A load that the page answered with the same song under another id (e.g. its music video)
+    // still counts as loaded once it has been playing a while.
+    if (this.pending && track && s.videoId && s.videoId !== track.videoId && s.isPlaying && !s.isAd && sameTitle(s.title, track.title) && Date.now() - this.pending.at > 8000) {
       (this._aliases ||= new Set()).add(s.videoId);
       this.pending = null;
       this._set({ isLoading: false });
@@ -190,6 +190,19 @@ class PlayerService extends EventEmitter {
     if (this.pending && track && s.videoId === track.videoId && (s.isPlaying || s.duration > 0)) {
       this.pending = null;
       patch.isLoading = false;
+    } else if (this.pending && s.videoId && s.videoId !== track?.videoId && s.isPlaying && !s.isAd && Date.now() - this.pending.at > 15000) {
+      // Still some other song after the retry: give up on this load and let drift handling act.
+      this.pending = null;
+      patch.isLoading = false;
+      this._set(patch);
+      return;
+    }
+    if (matches && !s.isAd && this._resumeAt && !this.pending && s.isPlaying) {
+      const at = this._resumeAt;
+      this._resumeAt = 0;
+      this._set(patch);
+      this.seek(at);
+      return;
     }
     if (matches && !s.isAd) {
       patch.isPlaying = !!s.isPlaying;
@@ -212,37 +225,41 @@ class PlayerService extends EventEmitter {
   }
 
   /**
-   * YouTube Music's own autoplay can move the page to another song (gapless transition,
-   * its own queue, or after the window sat in the background). Kaset owns the queue, so when
-   * the page drifts we either recognise the song as our next entry or load our next entry.
-   * Returns true when it took over the update.
+   * The page has a queue of its own and can move to another song by itself. Kaset owns the
+   * queue, so when the page drifts we go on with ours. Returns true when it took over the update.
    */
   _handleDrift(s) {
     const track = this.state.currentTrack;
     if (!track || !s.videoId || s.isAd || this.pending) return false;
-    if (s.videoId === track.videoId || (this._aliases && this._aliases.has(s.videoId))) return false;
+    if (s.videoId === track.videoId || (this._aliases && this._aliases.has(s.videoId))) {
+      this._drift = null;
+      return false;
+    }
     // Same song under a different id (audio track vs. music video): remember it, don't skip.
-    if (s.title && norm(s.title) === norm(track.title)) {
+    if (sameTitle(s.title, track.title)) {
       (this._aliases ||= new Set()).add(s.videoId);
       return false;
     }
     if (!s.isPlaying && !(s.duration > 0)) return false;
-    // Debounce brief mismatches while the router swaps tracks.
-    const now = Date.now();
-    if (!this._drift || this._drift.videoId !== s.videoId) {
-      this._drift = { videoId: s.videoId, since: now };
-      return true;
+    const finished = this._nearEnd();
+    if (!finished) {
+      // Debounce brief mismatches while the router swaps tracks.
+      const now = Date.now();
+      if (!this._drift || this._drift.videoId !== s.videoId) {
+        this._drift = { videoId: s.videoId, since: now };
+        return true;
+      }
+      if (now - this._drift.since < 1200) return true;
     }
-    if (now - this._drift.since < 1200) return true;
     this._drift = null;
-    const { queue, index } = this.state;
-    const nextIdx = queue.findIndex((e, i) => i > index && e.song.videoId === s.videoId);
-    if (nextIdx !== -1) {
-      // The page is already playing one of our upcoming songs: adopt it without reloading.
-      const song = queue[nextIdx].song;
+    const { queue, index, progress, repeatMode } = this.state;
+    const upcoming = queue[index + 1]?.song;
+    if (finished && repeatMode !== 'one' && upcoming && upcoming.videoId === s.videoId) {
+      // The page is already playing our next song: adopt it without reloading.
+      const song = upcoming;
       this._aliases = null;
       this._set({
-        index: nextIdx,
+        index: index + 1,
         currentTrack: song,
         progress: s.progress || 0,
         duration: s.duration || song.durationSeconds || 0,
@@ -253,22 +270,37 @@ class PlayerService extends EventEmitter {
       });
       this.emit('track', song);
       this._persistSessionSoon();
-      if (nextIdx >= queue.length - 2) this._appendRadio(song).catch(() => {});
+      if (index + 1 >= queue.length - 2) this._appendRadio(song).catch(() => {});
       return true;
     }
-    // Something we didn't queue: play our own next song instead.
-    this.next({ auto: true }).catch(() => {});
+    const entry = queue[index];
+    if (finished) {
+      this._finishTrack();
+    } else if (this._recovered !== entry?.id) {
+      // Our song was cut short: return to it. If the page leaves it again it can't be played.
+      this._recovered = entry?.id;
+      this._loadIndex(index, { resumeAt: progress }).catch(() => {});
+    } else {
+      this.next({ auto: true }).catch(() => {});
+    }
     return true;
+  }
+
+  /** Whether the current song had played to its end when last heard from. */
+  _nearEnd() {
+    const { progress, duration } = this.state;
+    return duration > 0 && progress >= duration - 2;
+  }
+
+  _finishTrack() {
+    if (this.state.repeatMode === 'one') this._loadIndex(this.state.index).catch(() => {});
+    else this.next({ auto: true }).catch(() => {});
   }
 
   _onEnded(s) {
     const track = this.state.currentTrack;
-    if (!track || (s.videoId && s.videoId !== track.videoId && !this._aliases?.has(s.videoId))) return;
-    if (this.state.repeatMode === 'one') {
-      this.seek(0).then(() => this._exec(S.CONTROL.play));
-      return;
-    }
-    this.next({ auto: true });
+    if (!track || this.pending || (s.videoId && s.videoId !== track.videoId && !this._aliases?.has(s.videoId))) return;
+    this._finishTrack();
   }
 
   // ───────────── state ─────────────
@@ -402,18 +434,20 @@ class PlayerService extends EventEmitter {
     if (idx >= 0) await this._loadIndex(idx);
   }
 
-  async _loadIndex(index) {
+  async _loadIndex(index, { resumeAt = 0 } = {}) {
     const entry = this.state.queue[index];
     if (!entry) return;
     const song = entry.song;
     this.pending = { videoId: song.videoId, at: Date.now() };
     this._aliases = null;
     this._drift = null;
+    this._resumeAt = resumeAt > 5 ? resumeAt : 0;
+    if (this._recovered !== entry.id) this._recovered = null;
     this._restoredNeedsLoad = false;
     this._set({
       index,
       currentTrack: song,
-      progress: 0,
+      progress: this._resumeAt,
       duration: song.durationSeconds || 0,
       isLoading: true,
       isPlaying: false,
@@ -450,9 +484,7 @@ class PlayerService extends EventEmitter {
   async togglePlayPause() {
     if (!this.state.currentTrack) return;
     if (this._restoredNeedsLoad) {
-      const resumeAt = this.state.progress;
-      await this._loadIndex(this.state.index);
-      if (resumeAt > 5) setTimeout(() => this.seek(resumeAt), 2500);
+      await this._loadIndex(this.state.index, { resumeAt: this.state.progress });
       return;
     }
     if (this.state.isPlaying) {
@@ -493,6 +525,7 @@ class PlayerService extends EventEmitter {
   }
 
   async seek(seconds) {
+    this._resumeAt = 0;
     this._set({ progress: seconds });
     await this._exec(S.CONTROL.seek(seconds));
   }
@@ -646,6 +679,10 @@ function norm(t) {
     .replace(/\(.*?\)|\[.*?\]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+function sameTitle(a, b) {
+  return !!norm(a) && norm(a) === norm(b);
 }
 
 function isVideoType(song) {

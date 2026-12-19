@@ -62,7 +62,7 @@ function SettingsSheet({ onClose }) {
     </div>
     <div class="settings-group">
       <div class="settings-row">
-        <div>Keep playing when the window is closed<div class="desc">Kaset stays in the system tray. Quit from the tray menu.</div></div>
+        <div>Keep playing when the window is closed<div class="desc">Kaset stays in the system tray. To quit, right-click the tray icon or open your profile menu.</div></div>
         <${Toggle} on=${!!s.closeToTray} onChange=${(v) => setSetting('closeToTray', v)} />
       </div>
       <div class="settings-row">

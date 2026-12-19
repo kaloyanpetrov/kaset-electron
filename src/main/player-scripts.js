@@ -16,9 +16,20 @@ const OBSERVER = String.raw`
   let lastSent = 0;
   let endedFor = null;
 
+  // The player's own clock. The <video> element's can be another one: an ad's, the previous
+  // song's while the next one loads, or a running total across songs that were joined.
+  function clock(v, a) {
+    try {
+      const duration = a.getDuration();
+      if (duration > 0) return { progress: a.getCurrentTime() || 0, duration };
+    } catch (e) {}
+    return { progress: v ? v.currentTime : 0, duration: v && isFinite(v.duration) ? v.duration : 0 };
+  }
+
   function snapshot() {
     const v = document.querySelector('video');
     const a = api();
+    const time = clock(v, a);
     let vd = {};
     try { vd = (a && a.getVideoData && a.getVideoData()) || {}; } catch (e) {}
     const like = document.querySelector('ytmusic-player-bar ytmusic-like-button-renderer');
@@ -30,8 +41,8 @@ const OBSERVER = String.raw`
       author: vd.author || '',
       isPlaying: !!v && !v.paused && !v.ended && v.readyState > 2,
       isBuffering: !!v && !v.paused && v.readyState <= 2,
-      progress: v ? v.currentTime : 0,
-      duration: v && isFinite(v.duration) ? v.duration : 0,
+      progress: time.progress,
+      duration: time.duration,
       ended: !!v && v.ended,
       likeStatus: like ? like.getAttribute('like-status') : null,
       isAd: !!mp && (mp.classList.contains('ad-showing') || mp.classList.contains('ad-interrupting') ||
@@ -48,6 +59,28 @@ const OBSERVER = String.raw`
     post('state', snapshot());
   }
 
+  // When a song ends the page would start one from its own queue, racing the one Kaset
+  // starts. Switch that off in this page (it does not touch the account's setting). The page
+  // can switch it back on with a new song, so this is checked along with everything else.
+  function stopAutoplay() {
+    try {
+      const q = document.querySelector('ytmusic-player-queue').queue.store;
+      const store = q.store || q;
+      if (store.getState().queue.autoplay) store.dispatch({ type: 'SET_AUTOPLAY', payload: false });
+    } catch (e) {}
+  }
+
+  window.addEventListener('ended', (e) => {
+    const v = e.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    const s = snapshot();
+    // At 0 it was an ad in front of the song that ended, not the song.
+    if (s.isAd || (s.progress < 1 && s.duration > 3)) return;
+    if (endedFor === s.videoId) return;
+    endedFor = s.videoId;
+    post('ended', s);
+  }, true);
+
   function bindVideo() {
     const v = document.querySelector('video');
     if (!v || v === boundVideo) return;
@@ -56,14 +89,7 @@ const OBSERVER = String.raw`
       v.addEventListener(e, () => send(true))
     );
     v.addEventListener('timeupdate', () => send(false));
-    v.addEventListener('ended', () => {
-      const s = snapshot();
-      if (s.isAd) return;
-      if (endedFor === s.videoId) return;
-      endedFor = s.videoId;
-      post('ended', s);
-    });
-    v.addEventListener('loadstart', () => { endedFor = null; });
+    ['loadstart', 'seeking'].forEach((e) => v.addEventListener(e, () => { endedFor = null; }));
   }
 
   function claimMediaSession() {
@@ -86,6 +112,7 @@ const OBSERVER = String.raw`
 
   setInterval(() => {
     bindVideo();
+    stopAutoplay();
     claimMediaSession();
     dismissInterruptions();
     send(true);
@@ -116,7 +143,12 @@ function loadVideoScript(videoId, playlistId) {
 const CONTROL = {
   play: `(() => { const v = document.querySelector('video'); if (v) { v.play(); return true; } const p = document.querySelector('ytmusic-player'); p && p.playerApi && p.playerApi.playVideo(); return false; })()`,
   pause: `(() => { const v = document.querySelector('video'); if (v) v.pause(); return true; })()`,
-  seek: (t) => `(() => { const v = document.querySelector('video'); if (v) { v.currentTime = ${Number(t) || 0}; } return true; })()`,
+  seek: (t) => `(() => {
+    const t = ${Number(t) || 0};
+    const p = document.getElementById('movie_player');
+    if (p && p.seekTo) p.seekTo(t, true);
+    else { const v = document.querySelector('video'); if (v) v.currentTime = t; }
+    return true; })()`,
   volume: (vol) => `(() => {
     const value = ${Math.max(0, Math.min(1, Number(vol)))};
     const apply = (x) => {
